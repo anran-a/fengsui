@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天工开物 · SOC 智能安全运营闭环平台</title>
+<style>
+:root{
+  --bg:#0B0F14; --bg2:#10161D; --panel:#121A22; --panel2:#0E141B;
+  --ink:#E6EDF3; --sub:#9FB0C0; --faint:#5C6B7A;
+  --line:#223140; --line2:#2E4256;
+  --acc:#2DD4BF;          /* 哨兵青：唯一主强调 */
+  --amber:#F5B84B; --red:#F87171; --blue:#6AA5E8; --green:#4ADE80;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Consolas,monospace;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{width:1920px;height:1080px;position:relative;transform-origin:center center;background:var(--bg)}
+#grid{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;opacity:.14;mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 100%)}
+#scan{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.006) 3px 4px)}
+.slide{position:absolute;inset:0;padding:96px 120px 110px;display:none;flex-direction:column;z-index:1}
+.slide.on{display:flex}
+.slide.on .rv{animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.slide.on .rv:nth-child(1),.slide.on .d1{animation-delay:.05s}
+.slide.on .d2{animation-delay:.16s}.slide.on .d3{animation-delay:.27s}
+.slide.on .d4{animation-delay:.38s}.slide.on .d5{animation-delay:.49s}
+.slide.on .d6{animation-delay:.60s}.slide.on .d7{animation-delay:.71s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.static .rv{animation:none!important;opacity:1!important;transform:none!important}
+
+/* ---- 页眉页脚 ---- */
+.hd{display:flex;align-items:baseline;gap:24px;margin-bottom:44px;border-bottom:1px solid var(--line);padding-bottom:20px}
+.hd .no{font-family:var(--mono);color:var(--acc);font-size:22px;letter-spacing:.1em}
+.hd h2{font-size:44px;font-weight:700;letter-spacing:.02em}
+.hd .sub{color:var(--sub);font-size:20px;margin-left:auto;font-family:var(--mono)}
+.ft{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;color:var(--faint);font-size:16px;font-family:var(--mono)}
+
+/* ---- 通用元件 ---- */
+.k{display:inline-block;font-family:var(--mono);font-size:15px;color:var(--acc);border:1px solid var(--line2);padding:4px 14px;letter-spacing:.18em;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);padding:28px 30px}
+.card h4{font-size:24px;margin-bottom:12px}
+.card p{font-size:18px;line-height:1.7;color:var(--sub)}
+.mono{font-family:var(--mono)}
+.num{font-family:var(--mono);font-weight:700;color:var(--acc)}
+.tag{font-family:var(--mono);font-size:14px;padding:3px 10px;border:1px solid var(--line2);color:var(--sub)}
+.hl{color:var(--acc)} .warn{color:var(--amber)} .bad{color:var(--red)} .ok{color:var(--green)} .bl{color:var(--blue)}
+
+/* ---- S1 封面 ---- */
+#s1{justify-content:center}
+#s1 .brand{display:flex;align-items:center;gap:18px;margin-bottom:60px}
+#s1 .logo{width:54px;height:54px;border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:24px;color:var(--acc)}
+#s1 .brand span{font-family:var(--mono);letter-spacing:.4em;color:var(--sub);font-size:18px}
+#s1 h1{font-size:104px;font-weight:800;letter-spacing:.03em;line-height:1.15}
+#s1 h1 .thin{color:var(--sub);font-weight:300}
+#s1 .type{margin-top:34px;font-family:var(--mono);font-size:26px;color:var(--acc);min-height:36px}
+#s1 .type::after{content:"▌";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#s1 .meta{margin-top:70px;display:flex;gap:16px;flex-wrap:wrap}
+
+/* ---- S2 数字墙 ---- */
+.wall{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--line);border:1px solid var(--line)}
+.cell{background:var(--bg2);padding:44px 40px 38px}
+.cell .v{font-family:var(--mono);font-size:74px;font-weight:700;color:var(--ink);line-height:1}
+.cell .v small{font-size:30px;color:var(--faint)}
+.cell .t{margin-top:16px;color:var(--sub);font-size:19px}
+.cell .s{margin-top:6px;color:var(--faint);font-size:15px;font-family:var(--mono)}
+.cap{margin-top:26px;color:var(--faint);font-size:16px;font-family:var(--mono)}
+
+/* ---- S3 痛点 ---- */
+.pains{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;flex:1;align-content:start}
+.pain{border-top:3px solid var(--red);background:var(--panel2);padding:30px 28px}
+.pain .n{font-family:var(--mono);color:var(--red);font-size:18px}
+.pain h4{font-size:28px;margin:14px 0 12px}
+.pain p{color:var(--sub);font-size:17px;line-height:1.75}
+.pain .q{margin-top:16px;font-size:16px;color:var(--ink);border-left:2px solid var(--line2);padding-left:12px}
+.turn{margin-top:40px;font-size:26px;border:1px solid var(--line2);padding:22px 30px;background:var(--panel)}
+.turn b{color:var(--acc)}
+
+/* ---- S4 架构 ---- */
+.arch{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.arch svg{width:100%;height:100%}
+.lg{display:flex;gap:26px;margin-top:26px;color:var(--faint);font-size:15px;font-family:var(--mono)}
+.lg i{display:inline-block;width:26px;height:3px;vertical-align:middle;margin-right:8px}
+
+/* ---- S5 步进 ---- */
+.steps{display:flex;gap:18px;margin:26px 0 30px}
+.stp{flex:1;border:1px solid var(--line2);padding:20px 18px 18px;position:relative;background:var(--panel2);transition:all .35s}
+.stp .i{font-family:var(--mono);color:var(--faint);font-size:15px}
+.stp h5{font-size:21px;margin-top:8px}
+.stp.lit{border-color:var(--acc);background:#0F1D1C;transform:translateY(-4px)}
+.stp.lit .i{color:var(--acc)}
+.logbox{background:#0A0E12;border:1px solid var(--line);height:400px;padding:26px 30px;font-family:var(--mono);font-size:18px;line-height:2.05;overflow:hidden}
+.logbox .ln{opacity:0;transform:translateX(-14px);transition:all .4s}
+.logbox .ln.show{opacity:1;transform:none}
+.hint{margin-top:22px;display:flex;align-items:center;gap:16px;color:var(--sub);font-size:18px}
+.btn{font-family:var(--mono);background:var(--acc);color:#04211D;border:none;font-size:18px;font-weight:700;padding:12px 30px;cursor:pointer;letter-spacing:.1em}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{background:var(--line2);color:var(--faint);cursor:default}
+
+/* ---- S6 章节总览 ---- */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line);border:1px solid var(--line);flex:1}
+.role{background:var(--bg2);padding:46px 50px;position:relative}
+.role .c{font-family:var(--mono);color:var(--acc);letter-spacing:.2em;font-size:16px}
+.role h3{font-size:42px;margin:14px 0 10px}
+.role .en{font-family:var(--mono);color:var(--faint);font-size:17px;margin-bottom:18px}
+.role p{color:var(--sub);font-size:19px;line-height:1.75;max-width:640px}
+.role .pg{position:absolute;top:40px;right:44px;font-family:var(--mono);color:var(--faint);font-size:16px}
+
+/* ---- 章节 divider ---- */
+.divider{justify-content:center}
+.divider .chap{font-family:var(--mono);color:var(--acc);letter-spacing:.5em;font-size:22px;margin-bottom:36px}
+.divider h1{font-size:96px;font-weight:800;letter-spacing:.02em}
+.divider .who{margin-top:30px;font-size:28px;color:var(--sub)}
+.divider .pts{margin-top:56px;display:flex;gap:44px}
+.divider .pts div{font-size:20px;color:var(--sub);border-top:2px solid var(--acc);padding-top:14px;min-width:220px}
+.divider .pts b{display:block;color:var(--ink);font-size:24px;margin-bottom:6px}
+
+/* ---- S7 PM ---- */
+.cols2{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;flex:1;align-content:start}
+.sm{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.sm .node{font-family:var(--mono);font-size:17px;border:1px solid var(--line2);padding:10px 18px;background:var(--panel2)}
+.sm .arr{color:var(--faint);font-size:18px}
+.sm .node.hot{border-color:var(--acc);color:var(--acc)}
+.flow3{display:flex;gap:0;align-items:stretch;margin-top:8px}
+.bot{flex:1;border:1px solid var(--line2);padding:22px 20px;background:var(--panel2)}
+.bot b{font-size:22px;display:block}
+.bot .en{font-family:var(--mono);color:var(--faint);font-size:14px;margin:4px 0 10px}
+.bot p{font-size:16px;color:var(--sub);line-height:1.65}
+
+/* ---- S8 检测 ---- */
+.pipe{display:flex;gap:0;align-items:stretch;margin:10px 0 30px}
+.pipe .ph{flex:1;border:1px solid var(--line2);padding:20px;background:var(--panel2);position:relative}
+.pipe .ph:not(:last-child){margin-right:34px}
+.pipe .ph:not(:last-child)::after{content:"▶";position:absolute;right:-27px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:16px}
+.pipe b{font-size:20px;display:block;margin-bottom:8px}
+.pipe p{font-size:15.5px;color:var(--sub);line-height:1.6}
+.pipe code{font-family:var(--mono);color:var(--acc);font-size:14px}
+
+/* ---- 数据条 ---- */
+.bars{margin-top:26px}
+.bar{display:grid;grid-template-columns:200px 1fr 90px;align-items:center;gap:18px;margin-bottom:14px}
+.bar .l{color:var(--sub);font-size:18px;font-family:var(--mono)}
+.bar .tr{height:26px;background:var(--bg2);border:1px solid var(--line);position:relative;overflow:hidden}
+.bar .fl{position:absolute;inset:0 auto 0 0;width:0;background:var(--acc);transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.bar .v{font-family:var(--mono);color:var(--ink);font-size:20px;text-align:right}
+
+/* ---- 表 ---- */
+table{width:100%;border-collapse:collapse}
+th{font-family:var(--mono);font-size:15px;color:var(--faint);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line2);letter-spacing:.08em}
+td{font-size:17.5px;padding:13px 14px;border-bottom:1px solid var(--line);color:var(--sub);line-height:1.55}
+td b{color:var(--ink)}
+tr:hover td{background:var(--panel2)}
+
+/* ---- S10 学习闭环 ---- */
+.loop{display:flex;gap:0;margin:8px 0 28px}
+.loop .ph{flex:1;border:1px solid var(--line2);background:var(--panel2);padding:20px}
+.loop .ph:not(:last-child){margin-right:34px;position:relative}
+.loop .ph:not(:last-child)::after{content:"▶";position:absolute;right:-27px;top:50%;transform:translateY(-50%);color:var(--acc)}
+.loop b{font-size:20px;display:block;margin-bottom:8px}
+.loop p{font-size:15.5px;color:var(--sub);line-height:1.6}
+.loop .m{font-family:var(--mono);color:var(--acc);font-size:14px;display:block;margin-top:8px}
+
+/* ---- S13 创新 ---- */
+.innov{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.inn{background:var(--panel2);border:1px solid var(--line);padding:26px}
+.inn .n{font-family:var(--mono);color:var(--acc);font-size:16px}
+.inn h4{font-size:23px;margin:10px 0}
+.inn p{font-size:16.5px;color:var(--sub);line-height:1.7}
+
+/* ---- S14 边界 ---- */
+.edge{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.edge h4{font-size:24px;margin-bottom:18px}
+.edge li{list-style:none;font-size:18px;color:var(--sub);line-height:1.8;padding-left:22px;position:relative}
+.edge li::before{content:"—";position:absolute;left:0;color:var(--faint)}
+
+/* ---- S15 致谢 ---- */
+#s15{justify-content:center}
+#s15 h1{font-size:110px;font-weight:800}
+#s15 .sub2{margin-top:30px;font-size:26px;color:var(--sub)}
+#s15 .team{margin-top:60px;display:flex;gap:44px}
+#s15 .team div{font-size:20px;color:var(--sub)}
+#s15 .team b{color:var(--ink);display:block;font-size:22px;margin-bottom:6px}
+
+/* ---- 导航 ---- */
+#prog{position:fixed;left:0;top:0;height:3px;background:var(--acc);z-index:9;transition:width .3s}
+#ctr{position:fixed;right:28px;bottom:22px;font-family:var(--mono);color:var(--faint);font-size:15px;z-index:9}
+#ctr b{color:var(--acc)}
+#dots{position:fixed;left:28px;bottom:22px;display:flex;gap:7px;z-index:9}
+#dots i{width:7px;height:7px;background:var(--line2);cursor:pointer}
+#dots i.on{background:var(--acc)}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div id="stage"><div id="deck">
+<div id="grid"></div><div id="scan"></div>
+
+<!-- 1 封面 -->
+<section class="slide" id="s1">
+  <div class="brand rv d1"><div class="logo">天</div><span>TIANGONG · KAIWU · GEWU</span></div>
+  <h1 class="rv d2">SOC 智能安全运营<br><span class="thin">闭环</span>平台</h1>
+  <div class="type rv d3" id="type"></div>
+  <div class="meta rv d4">
+    <span class="tag">2026 世界职业院校技能大赛</span>
+    <span class="tag">平台版本 v1.10 · 2026-12-02</span>
+    <span class="tag">生产网 192.168.3.0/24 · 全部数字可回查</span>
+  </div>
+</section>
+
+<!-- 2 此刻的系统 -->
+<section class="slide" id="s2">
+  <div class="hd rv d1"><span class="no">01</span><h2>此刻，这套系统正在生产网运行</h2><span class="sub">LIVE SNAPSHOT · 2026-12-02</span></div>
+  <div class="wall rv d2">
+    <div class="cell"><div class="v"><span data-c="9308">0</span></div><div class="t">桥服务单文件行数</div><div class="s">soc_bridge.py · md5 7eff330f</div></div>
+    <div class="cell"><div class="v"><span data-c="120">0</span></div><div class="t">累计工单</div><div class="s">closed 108 · executed 4 · advised 4</div></div>
+    <div class="cell"><div class="v"><span data-c="93.6" data-dec="1">0</span><small>%</small></div><div class="t">评测集基线准确率</div><div class="s">eval v1 冻结 · 109 张 · md5 0dd45d35</div></div>
+    <div class="cell"><div class="v"><span data-c="10">0</span></div><div class="t">个方案版本迭代</div><div class="s">v1.0 → v1.10 · 每版含验证与回滚</div></div>
+    <div class="cell"><div class="v"><span data-c="18">0</span></div><div class="t">检测/干跑/探活定义</div><div class="s">rules.yaml 单一事实源</div></div>
+    <div class="cell"><div class="v"><span data-c="3">0</span></div><div class="t">个 AI 岗位 7×24 值班</div><div class="s">天工 pm · 开物 sec-eng · 格物 ops-eng</div></div>
+    <div class="cell"><div class="v"><span data-c="7">0</span></div><div class="t">个展示页面</div><div class="s">board · tickets · cmdb · agents · review · attack · cycle</div></div>
+    <div class="cell"><div class="v"><span data-c="0">0</span></div><div class="t">起失控自动处置</div><div class="s">四道闸 + 人工批准红线</div></div>
+  </div>
+  <div class="cap rv d3">↑ 以上数字于 2026-12-02 16:01 直接取自生产 API（/health、/api/tickets、dataset/labels_v1.manifest.json），评委可现场任选一条要求回查。</div>
+</section>
+
+<!-- 3 痛点 -->
+<section class="slide" id="s3">
+  <div class="hd rv d1"><span class="no">02</span><h2>安全运营的四道坎</h2><span class="sub">WHY WE BUILD</span></div>
+  <div class="pains">
+    <div class="pain rv d2"><div class="n">坎 · 一</div><h4>告警洪水</h4><p>WAF、防火墙、系统日志各自为战，真实攻击淹没在例行日志里。我们实测过一个窗口：<b class="bad">256 条例行日志</b>里藏着 2 条真实证据。</p><div class="q">"看得见告警，看不见攻击。"</div></div>
+    <div class="pain rv d3"><div class="n">坎 · 二</div><h4>处置断链</h4><p>告警发到群里，然后呢？没人派工、没人定级、没人执行。发现和处置之间隔着<b class="bad">一整个夜班</b>。</p><div class="q">"凌晨三点的告警，谁来看？"</div></div>
+    <div class="pain rv d4"><div class="n">坎 · 三</div><h4>不敢自动化</h4><p>封禁一个 IP 是一秒钟的事，但让机器自己按按钮？删库、误封、被利用——自动化缺的是<b class="bad">可信的闸门</b>，不是更聪明的模型。</p><div class="q">"自动执行的每一步都可能是事故。"</div></div>
+    <div class="pain rv d5"><div class="n">坎 · 四</div><h4>不复盘、不成长</h4><p>处置完就翻篇：误报为什么误报？累犯为什么总漏？经验散落在聊天记录里，<b class="bad">系统永远从零开始</b>。</p><div class="q">"第 100 次告警和第 1 次一样笨。"</div></div>
+  </div>
+  <div class="turn rv d6">我们的回答不是一个"更智能的大屏"，而是一条<b>走完七步的闭环</b>：发现 → 派工 → 研判 → 人批 → 执行 → 回执 → <b>学进历史</b>。</div>
+</section>
+
+<!-- 4 全景架构 -->
+<section class="slide" id="s4">
+  <div class="hd rv d1"><span class="no">03</span><h2>全景：一条攻击数据流的一生</h2><span class="sub">ARCHITECTURE · SVG LIVE</span></div>
+  <div class="arch rv d2">
+  <svg viewBox="0 0 1560 560" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace,monospace">
+    <defs>
+      <marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="none" stroke="#2DD4BF" stroke-width="1.6"/></marker>
+    </defs>
+    <g font-size="21" fill="#E6EDF3">
+      <rect x="20" y="100" width="140" height="88" fill="#121A22" stroke="#2E4256"/>
+      <text x="90" y="138" text-anchor="middle">攻击机</text><text x="90" y="166" text-anchor="middle" fill="#5C6B7A" font-size="15">172.16.0.100</text>
+      <rect x="220" y="100" width="160" height="88" fill="#121A22" stroke="#2DD4BF" stroke-width="1.4"/>
+      <text x="300" y="132" text-anchor="middle">山石 fw-02</text><text x="300" y="160" text-anchor="middle" fill="#2DD4BF" font-size="15">DNAT ·4001 · 黑名单</text>
+      <rect x="440" y="100" width="160" height="88" fill="#121A22" stroke="#2DD4BF" stroke-width="1.4"/>
+      <text x="520" y="132" text-anchor="middle">网神 waf-03</text><text x="520" y="160" text-anchor="middle" fill="#2DD4BF" font-size="15">流模式 · Web防护</text>
+      <rect x="660" y="100" width="170" height="88" fill="#121A22" stroke="#2E4256"/>
+      <text x="745" y="132" text-anchor="middle">server01/web-02</text><text x="745" y="160" text-anchor="middle" fill="#5C6B7A" font-size="15">.165 信息门户</text>
+      <rect x="890" y="100" width="170" height="88" fill="#121A22" stroke="#2E4256"/>
+      <text x="975" y="132" text-anchor="middle">Graylog 栈</text><text x="975" y="160" text-anchor="middle" fill="#5C6B7A" font-size="15">.137 · OpenSearch</text>
+      <rect x="1120" y="84" width="230" height="128" fill="#0F1D1C" stroke="#2DD4BF" stroke-width="1.8"/>
+      <text x="1235" y="126" text-anchor="middle">soc-bridge :8090</text>
+      <text x="1235" y="154" text-anchor="middle" fill="#2DD4BF" font-size="15">.138 · 纯标准库 9308 行</text>
+      <text x="1235" y="180" text-anchor="middle" fill="#5C6B7A" font-size="15">工单中枢 · SQLite · 7 页面</text>
+      <rect x="60" y="310" width="200" height="80" fill="#121A22" stroke="#F5B84B" stroke-width="1.2"/><text x="160" y="344" text-anchor="middle" fill="#F5B84B">飞书 · 人类决策</text><text x="160" y="370" text-anchor="middle" fill="#5C6B7A" font-size="14">批准 = 唯一写操作入口</text>
+      <rect x="520" y="310" width="170" height="80" fill="#121A22" stroke="#2E4256"/><text x="605" y="344" text-anchor="middle">天工 pm</text><text x="605" y="370" text-anchor="middle" fill="#5C6B7A" font-size="14">派工 · 复核 · 熔断</text>
+      <rect x="740" y="310" width="170" height="80" fill="#121A22" stroke="#2E4256"/><text x="825" y="344" text-anchor="middle">开物 sec-eng</text><text x="825" y="370" text-anchor="middle" fill="#5C6B7A" font-size="14">研判 · 提案</text>
+      <rect x="960" y="310" width="170" height="80" fill="#121A22" stroke="#2E4256"/><text x="1045" y="344" text-anchor="middle">格物 ops-eng</text><text x="1045" y="370" text-anchor="middle" fill="#5C6B7A" font-size="14">主机 · 服务诊断</text>
+      <rect x="1180" y="310" width="170" height="80" fill="#0F1D1C" stroke="#2DD4BF"/><text x="1265" y="344" text-anchor="middle">RAG 案例库</text><text x="1265" y="370" text-anchor="middle" fill="#5C6B7A" font-size="14">Milvus Lite · top-3</text>
+    </g>
+    <g stroke="#2DD4BF" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+      <path d="M160,144 H216"/><path d="M380,144 H436"/><path d="M600,144 H656"/>
+      <path d="M830,144 H886"/><path d="M1060,144 H1116"/>
+    </g>
+    <g stroke="#5C6B7A" stroke-width="1.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ah)">
+      <path d="M1235,212 V306"/>
+      <path d="M1180,350 H914"/>
+      <path d="M740,350 H264"/>
+    </g>
+    <path d="M260,390 H300 V192" stroke="#F5B84B" stroke-width="1.4" fill="none" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+    <circle r="5" fill="#2DD4BF"><animateMotion dur="5s" repeatCount="indefinite" path="M160,144 L216,144 L380,144 L436,144 L600,144 L656,144 L830,144 L886,144 L1060,144 L1116,144"/></circle>
+    <circle r="5" fill="#2DD4BF" opacity=".85"><animateMotion dur="5.5s" begin="1.4s" repeatCount="indefinite" path="M1235,212 L1235,306"/></circle>
+    <circle r="5" fill="#F5B84B"><animateMotion dur="5.5s" begin="2s" repeatCount="indefinite" path="M260,390 L300,390 L300,192"/></circle>
+    <circle r="5" fill="#2DD4BF" opacity=".9"><animateMotion dur="5s" begin="1s" repeatCount="indefinite" path="M1180,350 L914,350"/></circle>
+    <g font-size="15" fill="#7A8B9C">
+      <text x="150" y="82">① 互联网入口（v1.8/1.9 发布链路）</text>
+      <text x="895" y="82">② 五通道采集 1514/1517/161/9100</text>
+      <text x="1150" y="60" fill="#2DD4BF">③ 工单闭环中枢</text>
+      <text x="62" y="278">④ 高危动作：人工批准后才执行</text>
+      <text x="700" y="278" fill="#2DD4BF">⑤ AI 研判 + RAG 历史案例注入（v1.10）</text>
+      <text x="1180" y="292" fill="#2DD4BF">⑥ 学历史 · 终态单增量入库</text>
+    </g>
+  </svg>
+  <div class="lg">
+    <span><i style="background:#2DD4BF"></i>攻击/数据主链路</span>
+    <span><i style="background:#F5B84B"></i>人工决策回流</span>
+    <span><i style="background:#6AA5E8"></i>飞书通知/班组协作</span>
+    <span><i style="background:#5C6B7A"></i>处置/查询</span>
+  </div>
+  </div>
+</section>
+
+<!-- 5 七阶段步进 -->
+<section class="slide" id="s5">
+  <div class="hd rv d1"><span class="no">04</span><h2>七阶段闭环 · 点一次，走一步</h2><span class="sub">INTERACTIVE</span></div>
+  <div class="steps rv d2" id="steps"></div>
+  <div class="logbox rv d3" id="logbox"></div>
+  <div class="hint rv d4">
+    <button class="btn" id="nxt">下一步 ▸</button>
+    <button class="btn" id="rst" style="background:var(--panel);color:var(--sub);border:1px solid var(--line2)">重置</button>
+    <span>示例数据：真实工单 tk-20261124-192312-6eff（生产 API 可回查）· 也可按 <b class="mono hl">→</b> 步进</span>
+  </div>
+</section>
+
+<!-- 6 章节总览 -->
+<section class="slide" id="s6">
+  <div class="hd rv d1"><span class="no">05</span><h2>四个人的接力 · 五个章节</h2><span class="sub">AGENDA · 60 MIN</span></div>
+  <div class="quad rv d2">
+    <div class="role"><span class="pg">06:00</span><div class="c">CHAPTER 01</div><h3>闭环治理</h3><div class="en">项目经理 · PM</div><p>工单状态机、三岗 AI 班组、误报熔断、变更事件源——谁来管、怎么管、管到什么程度。</p></div>
+    <div class="role"><span class="pg">09:30</span><div class="c">CHAPTER 02</div><h3>检测纪律</h3><div class="en">网络安全工程师 · SEC-ENG</div><p>归一化管道、18 条判据单一事实源、生成式路由与零写操作切换——告警怎么变成可办的事。</p></div>
+    <div class="role"><span class="pg">22:00</span><div class="c">CHAPTER 03</div><h3>生产底气</h3><div class="en">运维工程师 · OPS-ENG</div><p>部署五步法、可靠性四件套、CMDB 一屏化、物理边界收编——系统凭什么敢在产网跑。</p></div>
+    <div class="role"><span class="pg">37:00</span><div class="c">CHAPTER 04</div><h3>学习闭环</h3><div class="en">AI 应用开发工程师 · AI-ENG</div><p>RAG 历史案例注入、评测集 v1 冻结、93.6% 基线与盲区定位——系统凭什么越用越聪明。</p></div>
+  </div>
+</section>
+
+<!-- 7 divider PM -->
+<section class="slide divider" id="s7">
+  <div class="chap rv d1">CHAPTER 01 · 06:00</div>
+  <h1 class="rv d2">闭环治理</h1>
+  <div class="who rv d3">主讲 · 项目经理</div>
+  <div class="pts rv d4">
+    <div><b>工单状态机</b>9 状态 · 全程留痕</div>
+    <div><b>三岗 AI 班组</b>窄岗位 · 互为牵制</div>
+    <div><b>误报熔断</b>≤2 轮 · 转人工</div>
+    <div><b>变更事件源</b>部署钩子自动上报</div>
+  </div>
+</section>
+
+<!-- 8 PM 内容 -->
+<section class="slide" id="s8">
+  <div class="hd rv d1"><span class="no">06</span><h2>谁来管：状态机 · 班组 · 熔断 · 变更</h2><span class="sub">PM · GOVERNANCE</span></div>
+  <div class="cols2">
+    <div class="rv d2">
+      <h4 style="font-size:24px;margin-bottom:18px">工单状态机（生产在用）</h4>
+      <div class="sm"><span class="node hot">new</span><span class="arr">→</span><span class="node">analyzing</span><span class="arr">→</span><span class="node">need_approval</span><span class="arr">→</span><span class="node hot">approved</span></div>
+      <div class="sm"><span class="node hot">executed</span><span class="arr">→</span><span class="node">closed</span><span class="arr" style="margin-left:20px">旁路</span><span class="node">advised / rejected / exec_failed</span></div>
+      <p style="margin-top:14px;font-size:17px;color:var(--sub);line-height:1.7">每一次状态迁移写 SQLite <span class="mono hl">turns/trace</span> 表：谁在什么时刻基于什么证据做了什么决定——<b style="color:var(--ink)">数字必须可取证</b>是项目的第一条纪律。</p>
+      <h4 style="font-size:24px;margin:34px 0 18px">变更事件源（v1.10 · B4）</h4>
+      <p style="font-size:17px;color:var(--sub);line-height:1.7">"70% 的故障与变更相关"不再是一句口号：部署脚本内置钩子，开始/完成/回滚三节点自动 <span class="mono hl">POST /api/changes</span>，工单详情页自动关联 ±30min 变更——告警旁边就是"刚刚谁改了什么"。</p>
+    </div>
+    <div class="rv d3">
+      <h4 style="font-size:24px;margin-bottom:18px">三岗 AI 班组（飞书里就是三个同事）</h4>
+      <div class="flow3">
+        <div class="bot"><b class="hl">天工 · pm</b><div class="en">PM BOT</div><p>唯一接单入口：派工、定级、误报复核、督办。动作权限为空——想封 IP 也没有接口。</p></div>
+        <div class="bot"><b class="hl">开物 · sec-eng</b><div class="en">SEC BOT</div><p>安全研判：取证、对照判据、产出结构化提案。可以说误报，但不能自己销案。</p></div>
+        <div class="bot"><b class="hl">格物 · ops-eng</b><div class="en">OPS BOT</div><p>主机与服务诊断：日志、进程、服务状态，处置提案限主机域。</p></div>
+      </div>
+      <div class="card rv d4" style="margin-top:24px">
+        <h4 class="warn">误报熔断 · 两轮红线</h4>
+        <p>承办人判误报 → 天工必须亲自交叉复核取证；不同意则退回重判，<b class="warn">≤2 轮熔断转人工</b>。AI 可以说"误报"，销案权始终在人。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 divider 网安 -->
+<section class="slide divider" id="s9">
+  <div class="chap rv d1">CHAPTER 02 · 09:30</div>
+  <h1 class="rv d2">检测纪律</h1>
+  <div class="who rv d3">主讲 · 网络安全工程师</div>
+  <div class="pts rv d4">
+    <div><b>归一化管道</b>异构日志 → 统一字段</div>
+    <div><b>18 条判据</b>rules.yaml 单一事实源</div>
+    <div><b>生成式路由</b>检测/部署/判类同源</div>
+    <div><b>收敛三招</b>把洪水变工单</div>
+  </div>
+</section>
+
+<!-- 10 网安内容 -->
+<section class="slide" id="s10">
+  <div class="hd rv d1"><span class="no">07</span><h2>告警怎么变成可办的事</h2><span class="sub">SEC-ENG · DETECTION</span></div>
+  <div class="pipe rv d2">
+    <div class="ph"><b>① 采集 · 五通道</b><p>firewall/WAF/系统/探针/Prometheus：1514、1517、161、9100 全部进 Graylog。<code>filterlog 413 · system 1675 · waf …/h</code></p></div>
+    <div class="ph"><b>② 归一化 Pipeline</b><p>23 列 CSV 正则还原 + 字段统一：<code>src_ip · action · log_type</code>；block/reject 自动升 severity=5。</p></div>
+    <div class="ph"><b>③ 判据事件定义</b><p>rules.yaml 声明式判据（窗口/阈值/severity/优先级）→ <code>gen_defs.py</code> 生成部署，空 diff 才许上线。</p></div>
+    <div class="ph"><b>④ 收敛成工单</b><p>同源聚合、去重、探活虚拟单分离；例行日志进大屏，攻击进队列——<code>2/256</code> 的证据不再淹没。</p></div>
+  </div>
+  <table class="rv d3">
+    <tr><th>判据示例（rules.yaml 现役）</th><th>窗口</th><th>阈值</th><th>产出动作</th></tr>
+    <tr><td><b>sec-01</b> WAF 同源 IP 高频拦截</td><td class="mono">300s</td><td class="mono">≥20 次</td><td>建单 → 研判 → 提案 <b>waf_block_ip</b></td></tr>
+    <tr><td><b>sec-06</b> 网神 WAF 攻击拦截（v1.4 新边界）</td><td class="mono">300s</td><td class="mono">场景化</td><td>单发 observe / 累犯 block</td></tr>
+    <tr><td><b>server-01</b> 常驻服务停止 / SSH 爆破</td><td class="mono">即时/10m</td><td class="mono">—</td><td>ops-eng 诊断 → 恢复提案</td></tr>
+    <tr><td><b>probe-*</b> 探活虚拟单</td><td class="mono">5m</td><td class="mono">—</td><td>链路自检 · 不进人工队列</td></tr>
+  </table>
+  <div class="cap rv d4" style="margin-top:22px">切换到 rules.yaml 当天，Graylog 侧<b class="hl">零写操作</b>：先等价性校验（新旧路由逐单 diff 为空），再切事实源——检测层的"无缝换引擎"。</div>
+</section>
+
+<!-- 11 divider 运维 -->
+<section class="slide divider" id="s11">
+  <div class="chap rv d1">CHAPTER 03 · 22:00</div>
+  <h1 class="rv d2">生产底气</h1>
+  <div class="who rv d3">主讲 · 运维工程师</div>
+  <div class="pts rv d4">
+    <div><b>部署五步法</b>备份→上传→md5→重启→实证</div>
+    <div><b>可靠性四件套</b>outbox · 熔断 · 幂等 · TTL</div>
+    <div><b>CMDB 一屏化</b>14+ 资产 · 依赖拓扑</div>
+    <div><b>监控 9/9 UP</b>Prometheus · 90d 留存</div>
+  </div>
+</section>
+
+<!-- 12 运维内容 -->
+<section class="slide" id="s12">
+  <div class="hd rv d1"><span class="no">08</span><h2>系统凭什么敢在产网跑</h2><span class="sub">OPS-ENG · RELIABILITY</span></div>
+  <div class="cols2">
+    <div class="rv d2">
+      <h4 style="font-size:24px;margin-bottom:16px">部署五步法（每一次变更都一样）</h4>
+      <table>
+        <tr><td class="mono">1</td><td><b>备份</b> 带时间戳 .bak（回滚只需 cp 回来）</td></tr>
+        <tr><td class="mono">2</td><td><b>上传</b> scp 到生产 .138:/opt/soc-bridge/</td></tr>
+        <tr><td class="mono">3</td><td><b>双端 md5 比对</b> 一致才继续（当前 7eff330f）</td></tr>
+        <tr><td class="mono">4</td><td><b>重启 + journal 实证</b> 服务 ACTIVE 且接口 200</td></tr>
+        <tr><td class="mono">5</td><td><b>变更事件上报</b> 钩子自动 POST /api/changes</td></tr>
+      </table>
+      <div class="cap" style="margin-top:18px">v1.10 部署实录：首跑钩子缺 import 中止于上传前——生产零影响，修复重跑后 journal 实证 <span class="mono hl">POST /api/changes 200</span>。失败被流程拦在半路，这正是五步法的意义。</div>
+    </div>
+    <div class="rv d3">
+      <h4 style="font-size:24px;margin-bottom:16px">可靠性四件套</h4>
+      <div class="card" style="margin-bottom:18px"><h4>推送不丢</h4><p>飞书推送带 outbox 落表补推：消息失败进队列重试，<span class="mono hl">5/5 sent</span>。</p></div>
+      <div class="card" style="margin-bottom:18px"><h4>封禁可控</h4><p>山石黑名单原生 expire-time：封禁自带 TTL 到期自动解封，误伤窗口被物理限制在 24h 内。</p></div>
+      <div class="card"><h4>CMDB 一屏化 · 监控全覆盖</h4><p>topology.yaml 唯一事实源 + 运行态现算；Prometheus 抓取 <span class="mono hl">9/9 UP</span>、留存 90 天（v1.7），容量与趋势可回看。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 divider AI -->
+<section class="slide divider" id="s13">
+  <div class="chap rv d1">CHAPTER 04 · 37:00</div>
+  <h1 class="rv d2">学习闭环</h1>
+  <div class="who rv d3">主讲 · AI 应用开发工程师</div>
+  <div class="pts rv d4">
+    <div><b>RAG 注入</b>Milvus Lite · top-3 案例</div>
+    <div><b>评测集 v1</b>109 张冻结 · md5 在案</div>
+    <div><b>93.6% 基线</b>盲区被精确定位</div>
+    <div><b>误报回流</b>feedback → 复盘口径</div>
+  </div>
+</section>
+
+<!-- 14 AI 内容 -->
+<section class="slide" id="s14">
+  <div class="hd rv d1"><span class="no">09</span><h2>系统凭什么越用越聪明</h2><span class="sub">AI-ENG · LEARNING LOOP</span></div>
+  <div class="loop rv d2">
+    <div class="ph"><b>已关单 → 向量化</b><p>终态单（closed/executed/advised/rejected）增量入库 BGE 嵌入，每小时 cron，latest-wins 幂等。</p><span class="m">rag_sync · 113 upsert 实测幂等</span></div>
+    <div class="ph"><b>研判时召回</b><p>新单进来自动检索 top-3 历史案例（score≥0.45、排除自身）+ ±30min 变更提示，注入研判 prompt。</p><span class="m">poller → rag_store search_json ~2s</span></div>
+    <div class="ph"><b>决策更稳</b><p>累犯场景直接引用先例：severity 与动作匹配不再从零猜。基线组/注入组对照演练已上线（P0-1）。</p><span class="m">召回实测 0.67：sec-06 observe 先例</span></div>
+    <div class="ph"><b>改提示词必跑回归</b><p>评测集 v1 冻结（109 张 · md5 0dd45d35），eval_judge 输出准确率/混淆矩阵/分歧清单。</p><span class="m">基线 93.6% · fp recall 91.2%</span></div>
+  </div>
+  <div class="cols2">
+    <div class="rv d3">
+      <h4 style="font-size:24px;margin-bottom:14px">109 张评测集怎么来的</h4>
+      <p style="font-size:17px;color:var(--sub);line-height:1.8">AI 预标（glm-eval-v1）→ 规则初筛 + 17 张精审的 AI 复核（改标 7 张）→ 项目经理确认无异议 → <b style="color:var(--ink)">冻结</b>。三分类：<span class="mono">fp 68 · tp_ok 30 · tp_escalate 11</span>。</p>
+      <p style="font-size:17px;color:var(--sub);line-height:1.8;margin-top:12px">93.6% 不是成绩单，是<b style="color:var(--ink)">标尺</b>：它把预标的系统性盲区（"只判事件真实性、未跟随 PM 复核终态"）精确定位成 fp recall 91.2% 的 6 个漏出——下一个版本就修它。</p>
+    </div>
+    <div class="rv d4">
+      <h4 style="font-size:24px;margin-bottom:14px">如实披露（答辩口径）</h4>
+      <div class="card" style="border-left:none">
+        <p>· RAG 注入已过集成验证，但尚在<b class="warn">真实 worker turn 观察期</b>——首注入日志 [rag]/[chg] 待取证；<br>
+        · 若对照演练两轮持平，如实写「增益不显著、注入不劣化、零成本回退」；<br>
+        · Milvus Lite 单文件无认证，升级 Standalone 只改连接串。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 实战 -->
+<section class="slide" id="s15x">
+  <div class="hd rv d1"><span class="no">10</span><h2>互联网侧实战：从发布到反打</h2><span class="sub">v1.8 → v1.10 · DRILL</span></div>
+  <div class="pipe rv d2">
+    <div class="ph"><b>发布链路</b><p>山石 DNAT 172.16.0.3:80（:4001）→ 网神 WAF 流模式 → server01 信息门户。攻击机访问 <code>http://172.16.0.3/ 200</code> 全链路验证。</p></div>
+    <div class="ph"><b>演练设计（P0-1）</b><p>同源重放造"累犯"：B2 波次带 related 关联 B1 → 研判应升级为封禁。RAG OFF/ON 双组对照取数。</p></div>
+    <div class="ph"><b>今天 15:54 实况</b><p>演练单 <code>tk-20261202-155455-30da</code>：sec-06 命中 5 条/5min，源 172.16.0.100，主源设备 SecOS——状态 <b class="ok">executed</b>，闭环完成。</p></div>
+    <div class="ph"><b>放行穿透的边界叙事</b><p>场景 C 探测 .env/.git：WAF 放行的，SOC 也看得见（源站日志 + 访问审计）——如实记录，不夸大覆盖。</p></div>
+  </div>
+  <table class="rv d3">
+    <tr><th>场景</th><th>载荷</th><th>预期研判</th><th>答辩锚点</th></tr>
+    <tr><td><b>A 单发</b></td><td class="mono">UNION SELECT ×1</td><td>WAF 403 · <b class="hl">waf_observe</b></td><td>一次命中不封，不滥杀</td></tr>
+    <tr><td><b>B1 首犯</b></td><td class="mono">SQLi 家族 ×6 / 3s</td><td>建单 · 5min 窗命中 6 · 进观察</td><td>首犯进观察</td></tr>
+    <tr><td><b>B2 累犯</b></td><td class="mono">同族重放 ≥6min</td><td>related 关联 B1 → <b class="warn">waf_block_ip</b> → 人批 → 山石执行</td><td>关联历史，升级处置</td></tr>
+    <tr><td><b>C 穿透</b></td><td class="mono">.env / .git / backup.sql</td><td>源站 404 · 访问日志留痕 · 建单与否如实记</td><td>WAF 放行的，SOC 也看得见</td></tr>
+  </table>
+  <div class="cap rv d4" style="margin-top:20px">闭环时长口径：攻击首包 → 山石封禁落地（fw registry/show policy 取证）；演练执行单与红线预写在 drill/演练执行单.md。</div>
+</section>
+
+<!-- 16 成效 -->
+<section class="slide" id="s16">
+  <div class="hd rv d1"><span class="no">11</span><h2>成效 · 数字必须可取证</h2><span class="sub">RESULTS · 2026-12-02</span></div>
+  <div class="rv d2" style="font-size:22px;margin-bottom:6px">工单 120 张 · 每一张都有归属</div>
+  <div class="bars rv d3" id="bars">
+    <div class="bar"><span class="l">closed 正常闭环</span><div class="tr"><div class="fl" data-w="90"></div></div><span class="v">108</span></div>
+    <div class="bar"><span class="l">executed 已执行</span><div class="tr"><div class="fl" data-w="6" style="background:var(--green)"></div></div><span class="v">4</span></div>
+    <div class="bar"><span class="l">advised 仅建议</span><div class="tr"><div class="fl" data-w="6" style="background:var(--blue)"></div></div><span class="v">4</span></div>
+    <div class="bar"><span class="l">rejected 已驳回</span><div class="tr"><div class="fl" data-w="5" style="background:var(--red)"></div></div><span class="v">3</span></div>
+    <div class="bar"><span class="l">need_approval 待批</span><div class="tr"><div class="fl" data-w="3" style="background:var(--amber)"></div></div><span class="v">1</span></div>
+  </div>
+  <div class="cap rv d4">状态分布取自 /api/tickets 全量 120 条（2026-12-02 16:01）。在途仅 1 张且带超时升级（30min/2h/8h 三档标红）。</div>
+  <div class="cols2 rv d5" style="margin-top:30px;grid-template-columns:1fr 1fr">
+    <div class="card"><h4 class="hl">端到端 13~15 秒</h4><p>攻击日志入库 → 卡片送达值班群的机器段时延（不含人工等待），trace 表逐段 dur_ms 现场可查。</p></div>
+    <div class="card"><h4 class="hl">失控 0 起</h4><p>上线以来自动处置零失控：四道闸（白名单 · danger_scan · verify · sha256 快照）+ 人工批准红线。</p></div>
+  </div>
+</section>
+
+<!-- 17 创新 -->
+<section class="slide" id="s17">
+  <div class="hd rv d1"><span class="no">12</span><h2>我们做对了什么</h2><span class="sub">INNOVATION · 六件事</span></div>
+  <div class="innov">
+    <div class="inn rv d2"><div class="n">INNOVATION 01</div><h4>岗位制 AI 班组</h4><p>不做"一个万能模型"，做三个窄岗位同事：权限极小化互为牵制，PM 动作权限为空、复核权只在 PM。</p></div>
+    <div class="inn rv d3"><div class="n">INNOVATION 02</div><h4>结构化提案 + 四道闸</h4><p>AI 只产出声明式提案；白名单 → danger_scan → verify → sha256 快照，执行器不读模型文本、不收命令行。</p></div>
+    <div class="inn rv d4"><div class="n">INNOVATION 03</div><h4>学习闭环</h4><p>RAG 历史案例注入 + 109 张冻结评测集 + 回归裁判：改提示词必跑回归，盲区被数字精确定位。</p></div>
+    <div class="inn rv d5"><div class="n">INNOVATION 04</div><h4>单一事实源 × 生成式部署</h4><p>rules.yaml / topology.yaml 声明即路由，gen_defs.py 生成部署带空 diff 闸门——检测层换引擎零写操作。</p></div>
+    <div class="inn rv d6"><div class="n">INNOVATION 05</div><h4>物理边界收编</h4><p>山石黑名单原生 expire-time 替代脚本化 nginx deny，TTL 解封由设备保证；发布链路把 SOC 从内网推到互联网侧。</p></div>
+    <div class="inn rv d7"><div class="n">INNOVATION 06</div><h4>数字必须可取证</h4><p>每个方案版本强制五段记录（动机/清单/对比/证据/回滚），演练对照表预写"如实口径"——科学叙事也是执行力。</p></div>
+  </div>
+</section>
+
+<!-- 18 边界 -->
+<section class="slide" id="s18">
+  <div class="hd rv d1"><span class="no">13</span><h2>边界与下一步</h2><span class="sub">HONEST LIMITS</span></div>
+  <div class="edge">
+    <div class="rv d2">
+      <h4 class="warn">我们清楚知道还没做到的</h4>
+      <ul>
+        <li>同网段东西向流量仍无镜像视野——当前只覆盖南北向边界，交换机镜像方案论证中</li>
+        <li>RAG 注入尚在真实工单观察期，增益结论等 P0-1 对照数据</li>
+        <li>Milvus Lite 单文件无认证，生产级需升 Standalone</li>
+        <li>误报复核依赖人工在线，超时升级是兜底不是解法</li>
+      </ul>
+    </div>
+    <div class="rv d3">
+      <h4 class="hl">正在做的</h4>
+      <ul>
+        <li>P0-1「学习增益」数字故事专场：RAG OFF/ON 双组对照，闭环时长/动作匹配/引用率三个指标</li>
+        <li>评测回归自动化：改提示词/换模型 → eval_run 一键对比冻结基线</li>
+        <li>变更事件源扩展到主机侧（systemd/cron 变更自动上报）</li>
+        <li>展示层 v2：/cycle 全生命周期一屏回放</li>
+      </ul>
+    </div>
+  </div>
+  <div class="turn rv d4" style="margin-top:36px">清楚系统<b>不能</b>做什么，恰是它能被信任的前提。</div>
+</section>
+
+<!-- 19 致谢 -->
+<section class="slide" id="s15">
+  <h1 class="rv d1">谢谢观看</h1>
+  <div class="sub2 rv d2">天工开物 · SOC 智能安全运营闭环平台 —— 从告警到闭环，从闭环到学习</div>
+  <div class="team rv d3">
+    <div><b>项目经理</b>闭环治理 · 质量把关</div>
+    <div><b>网络安全工程师</b>检测纪律 · 处置提案</div>
+    <div><b>运维工程师</b>生产底气 · 稳定运行</div>
+    <div><b>AI 应用开发工程师</b>学习闭环 · 安全护栏</div>
+  </div>
+  <div class="cap rv d4" style="margin-top:70px">欢迎评委提问 · 四位队员分别恭候 · 全部数字生产 API 可回查</div>
+</section>
+
+</div></div>
+<div id="ctr"><b id="cur">1</b> / <span id="tot"></span></div>
+<div id="dots"></div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+if(new URLSearchParams(location.search).has('static'))document.body.classList.add('static');
+const tot=document.getElementById('tot');tot.textContent=slides.length;
+const dots=document.getElementById('dots');
+slides.forEach((_,i)=>{const d=document.createElement('i');d.onclick=()=>go(i);dots.appendChild(d)});
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('deck').style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+function go(n,keepHash){
+  if(n<0||n>=slides.length)return;
+  slides[cur].classList.remove('on');cur=n;
+  if(!keepHash)location.hash=cur+1;
+  const s=slides[cur];s.classList.add('on');
+  document.getElementById('cur').textContent=cur+1;
+  document.getElementById('prog').style.width=((cur+1)/slides.length*100)+'%';
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===cur));
+  localStorage.setItem('soc-deck-page',cur);
+  // 重触发 reveal
+  s.querySelectorAll('.rv').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation='';});
+  // count-up（setTimeout 链：headless 虚拟时间可快进；rAF 在部分环境不跑）
+  s.querySelectorAll('[data-c]').forEach(el=>{
+    const t=parseFloat(el.dataset.c),dec=parseInt(el.dataset.dec||'0');
+    if(document.body.classList.contains('static')){el.textContent=t.toFixed(dec);return}
+    let n=0;const t0=Date.now();
+    (function f(){const p=Math.min((Date.now()-t0)/1100,1),e=1-Math.pow(1-p,3);
+      el.textContent=(t*e).toFixed(dec);if(p<1)setTimeout(f,33)})();
+  });
+  // bars
+  s.querySelectorAll('.fl').forEach(f=>{f.style.width='0';setTimeout(()=>f.style.width=f.dataset.w+'%',80)});
+  // typewriter
+  if(s.querySelector('#type')&&!s.dataset.typed){s.dataset.typed=1;
+    const el=s.querySelector('#type'),txt='从告警到闭环 · 从闭环到学习 · 让每一次处置都留下证据';
+    let i=0;(function tp(){if(i<=txt.length){el.textContent=txt.slice(0,i++);setTimeout(tp,55)}})();}
+}
+/* 步进（S5） */
+const STAGES=[["事件接入","Graylog 命中判据 → POST /hook/graylog 建单"],["上下文富化","反查样本 · 资产定位 · 关联在途单"],["通知到人","飞书卡片送达值班群 · 状态原地更新"],["AI 研判","开物取证 · RAG top-3 历史案例注入"],["人工决策","飞书批准 = 唯一写操作入口"],["动作执行","山石黑名单 · nginx -t 验证 · TTL 到期自动解封"],["结果回执","回执推送 · trace 逐段 dur_ms · 工单 closed"]];
+const COLORS=['#F5B84B','#2DD4BF','#2DD4BF','#2DD4BF','#4ADE80','#4ADE80','#4ADE80'];
+const stepsEl=document.getElementById('steps'),logEl=document.getElementById('logbox');
+let step=0;
+function drawSteps(){
+  stepsEl.innerHTML=STAGES.map((s,i)=>`<div class="stp ${i<step?'lit':''}"><div class="i">STEP ${i+1}</div><h5>${s[0]}</h5></div>`).join('');
+  logEl.innerHTML=STAGES.slice(0,step).map((s,i)=>`<div class="ln show" style="color:${COLORS[i]}">[${String(i+1).padStart(2,'0')}] ${s[1]}</div>`).join('')||'<div style="color:#5C6B7A">— 空闲 · 等待第一步 —</div>';
+  document.getElementById('nxt').disabled=step>=7;
+  document.getElementById('nxt').textContent=step>=7?'闭环完成 ✓':`下一步 ▸（${step+1}/7）`;
+}
+document.getElementById('nxt').onclick=()=>{if(step<7){step++;drawSteps()}};
+document.getElementById('rst').onclick=()=>{step=0;drawSteps()};
+drawSteps();
+/* 导航 */
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();
+    if(cur===4&&step<7){step++;drawSteps();return}
+    go(cur+1)}
+  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);
+});
+document.getElementById('deck').addEventListener('click',e=>{
+  if(e.target.closest('button'))return;
+  go(cur+1);
+});
+go(parseInt((location.hash||'').replace('#',''))-1 >= 0 ? parseInt(location.hash.replace('#',''))-1 : parseInt(localStorage.getItem('soc-deck-page')||'0'));
+</script>
+</body>
+</html>

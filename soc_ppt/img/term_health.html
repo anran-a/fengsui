@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0D1117;font-family:'WenQuanYi Micro Hei',monospace;}
+.bar{background:#161B22;padding:10px 14px;display:flex;gap:8px;align-items:center;}
+.dot{width:11px;height:11px;border-radius:50%;}
+.t{color:#8B949E;font-size:14px;margin-left:8px;font-family:sans-serif;}
+.pre{padding:16px 20px;font-size:15px;line-height:1.55;white-space:pre;color:#C9D1D9;}
+.g{color:#3DDC97;} .o{color:#F5A623;} .c{color:#29D3E8;} .r{color:#FF6B6B;}
+</style></head><body>
+<div class="bar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span class="t">生产体检：health · 工单分布 · 监控目标</span></div>
+<div class="pre"><span class="g">$ curl http://192.168.3.138:8090/health</span>
+{   &quot;ok&quot;: true,   &quot;ts&quot;: 1796089294.5707307,   &quot;tickets&quot;: 92,   &quot;feishu&quot;: true }
+<span class="g">$ curl /api/tickets → 按 status 统计</span>
+total 92 {&#x27;closed&#x27;: 87, &#x27;advised&#x27;: 2, &#x27;rejected&#x27;: 3}
+<span class="g">$ Prometheus query=up</span>
+targets 10 all_up True → 全 UP
+<span class="c">2026-12-01 09:41 实测</span></div>
+</body></html>

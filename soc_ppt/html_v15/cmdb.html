@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMDB 资产中心</title>
+<style>
+:root{--bg:#060a12;--pn:rgba(13,20,32,.92);--pn2:rgba(19,28,44,.9);--line:rgba(0,229,255,.14);
+--line2:rgba(0,229,255,.3);--cy:#00e5ff;--tx:#c9d6e4;--dim:#5f7186;--dim2:#43506b;
+--ok:#3fb950;--bad:#f85149;--warn:#d29922;--amber:#ba7517}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font:13px/1.55 "Segoe UI",Microsoft YaHei,sans-serif;
+height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:12px 16px 6px}
+header{display:flex;align-items:center;gap:14px;flex:0 0 auto;border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand h1{font-size:17px;font-weight:800;letter-spacing:2px;color:#eef8ff}
+.brand h1 i{font-style:normal;color:var(--cy)}
+.brand p{font-size:10.5px;color:var(--dim);letter-spacing:1px}
+.hchips{display:flex;gap:8px;margin-left:12px;flex-wrap:wrap}
+.chip{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:12px;padding:3px 10px;letter-spacing:.5px}
+.chip.warn{color:var(--warn);border-color:rgba(210,153,34,.4)}
+.chip.bad{color:var(--bad);border-color:rgba(248,81,73,.4)}
+.clock{margin-left:auto;text-align:right}
+.clock b{font-size:19px;font-weight:800;color:#eef8ff;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.clock span{display:block;font-size:10px;color:var(--dim)}
+.banner{flex:0 0 auto;margin-top:10px;border:1px solid rgba(210,153,34,.45);border-radius:8px;
+background:rgba(210,153,34,.08);color:#ffd98a;font-size:11.5px;padding:7px 12px;letter-spacing:.4px}
+.banner.bad{border-color:rgba(248,81,73,.5);background:rgba(248,81,73,.08);color:#ffb3b3}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;flex:0 0 auto;margin-top:12px}
+.kpi{background:var(--pn);border:1px solid var(--line);border-bottom-width:3px;border-radius:10px;padding:9px 14px}
+.kpi .hd{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.kpi .ic{width:20px;height:20px;border-radius:5px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.kpi .lb{font-size:10.5px;color:var(--dim);letter-spacing:1.2px}
+.kpi .v{font-size:24px;font-weight:800;color:#eef8ff;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .v small{font-size:11px;color:var(--dim);font-weight:600}
+.kpi .v .ips{font-size:10px;color:#ffb3b3;font-weight:400;letter-spacing:.5px}
+.kpi.red{border-color:rgba(248,81,73,.5);background:rgba(248,81,73,.07)}
+.kpi.red .v{color:var(--bad)}
+.hero{flex:0 0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;
+background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:10px 20px;margin-top:12px}
+.hero .hdcol{display:flex;flex-direction:column;align-items:center;gap:5px}
+.hero .donut{position:relative;width:84px;height:84px}
+.hero .donut svg{transform:rotate(-90deg)}
+.hero .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero .dc b{font-size:22px;font-weight:800;color:#eef8ff;line-height:1.05;font-variant-numeric:tabular-nums}
+.hero .dc span{font-size:9.5px;color:var(--dim);letter-spacing:1px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.legend span{font-size:10px;color:var(--dim);display:flex;align-items:center;gap:4px}
+.legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.hero .metrics{display:flex;gap:36px;justify-content:flex-end;align-items:center}
+.hero .m{text-align:right}
+.hero .m .n{font-size:30px;font-weight:800;color:#eef8ff;font-variant-numeric:tabular-nums;line-height:1.15}
+.hero .m .n small{font-size:12px;color:var(--dim);font-weight:600}
+.hero .m .t{font-size:10.5px;color:var(--dim);letter-spacing:1.5px}
+.hero .m.lead .n{color:var(--cy)}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(420px,1fr) 300px;gap:12px;
+flex:1 1 0;margin-top:12px;min-height:0;overflow:hidden}
+.left{overflow-y:auto;min-height:0;padding-right:2px}
+/* 依赖拓扑（v1.5）：SVG 分层连线图 */
+.topo{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.topo h2{flex:0 0 auto;display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;
+letter-spacing:1.8px;color:var(--cy);margin-bottom:0;padding:10px 12px 8px;
+border-bottom:1px solid var(--line)}
+.topo h2 em{font-style:normal;font-size:10px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:auto}
+#topoWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 4px 0}
+#topoSvg{width:100%;height:100%;display:block}
+.tnode{cursor:pointer}
+.tnode:hover rect.tbox{stroke:var(--cy);stroke-width:1.6;filter:drop-shadow(0 0 4px rgba(0,229,255,.5))}
+.tnode text{pointer-events:none;user-select:none}
+.tlegend{flex:0 0 auto;display:flex;gap:12px;padding:6px 12px 8px;font-size:10px;
+color:var(--dim);flex-wrap:wrap;border-top:1px solid var(--line)}
+.tlegend span{display:flex;align-items:center;gap:4px}
+.tlegend i{width:16px;height:0;display:inline-block;border-top:2px solid;border-radius:2px}
+.tlegend i.dash{border-top-style:dashed}
+.retline{display:flex;gap:8px;flex-wrap:wrap}
+.retchip{font-size:11px;color:var(--dim);border:1px dashed rgba(95,113,134,.5);border-radius:8px;padding:4px 12px;cursor:pointer;letter-spacing:.5px}
+.retchip:hover{color:var(--tx);border-color:var(--line2)}
+.retchip.bad{border-color:rgba(248,81,73,.55);color:#ffb3b3;background:rgba(248,81,73,.06)}
+.retchip.bad:hover{color:#fff;border-color:var(--bad)}
+.left::-webkit-scrollbar,.dbody::-webkit-scrollbar,#edges::-webkit-scrollbar{width:8px}
+.left::-webkit-scrollbar-thumb,.dbody::-webkit-scrollbar-thumb,#edges::-webkit-scrollbar-thumb{background:rgba(0,229,255,.25);border-radius:6px}
+.lsec{margin-bottom:12px}
+.lcap{font-size:12.5px;font-weight:700;letter-spacing:2px;color:#eef8ff;margin-bottom:7px;
+display:flex;align-items:center;gap:8px}
+.lcap i.sp{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.l-platform .lcap i.sp{background:var(--ok)}
+.l-service .lcap i.sp{background:#58a6ff}
+.l-edge .lcap i.sp{background:var(--cy)}
+.l-unknown .lcap i.sp{background:var(--bad)}
+.l-retired .lcap i.sp{background:var(--dim)}
+.lsec .acard{border-left-width:3px}
+.l-platform .acard{border-left-color:rgba(63,185,80,.6)}
+.l-service .acard{border-left-color:rgba(88,166,255,.6)}
+.l-edge .acard{border-left-color:rgba(0,229,255,.55)}
+.l-unknown .acard{border-left-color:rgba(248,81,73,.6)}
+.l-retired .acard{border-left-color:rgba(95,113,134,.5)}
+.lcap em{font-style:normal;font-size:10px;color:var(--dim);font-weight:400}
+.lcap::after{content:"";flex:1;height:1px;background:var(--line)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:9px}
+.acard{background:var(--pn2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;transition:.15s}
+.acard:hover{border-color:var(--line2)}
+.acard.offline{border-color:rgba(248,81,73,.55)}
+.acard.unknownL{border-style:dashed;border-color:rgba(248,81,73,.6);background:rgba(248,81,73,.05)}
+.acard .t{display:flex;align-items:center;gap:7px}
+.acard .t b{font-size:14px;color:#eef8ff;letter-spacing:.5px;font-weight:800}
+.acard .t .lg{margin-left:auto;font-size:9.5px;color:var(--dim);flex:0 0 auto;letter-spacing:.3px;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(63,185,80,.7);flex:0 0 auto}
+.dot.bad{background:var(--bad);box-shadow:0 0 8px rgba(248,81,73,.7)}
+.dot.warn{background:var(--warn);box-shadow:none}
+.dot.off{background:var(--dim2);box-shadow:none}
+.acard .sub{font-size:10.5px;color:var(--dim);letter-spacing:.4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acard .loads{display:flex;gap:10px;margin-top:8px}
+.acard .ld{flex:1;min-width:0}
+.acard .ld .n{font-size:9.5px;color:var(--dim2);letter-spacing:1px}
+.acard .ld .w{font-size:13.5px;font-weight:800;color:#eef8ff;font-variant-numeric:tabular-nums;line-height:1.3}
+.acard .ld .w small{font-size:9px;color:var(--dim);font-weight:600}
+.acard .ld .mbar{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:2px;overflow:hidden}
+.acard .ld .mbar b{display:block;height:3px;border-radius:2px}
+.acard .run{font-size:11px;color:var(--tx);margin-top:7px;font-variant-numeric:tabular-nums}
+.acard .run.bad{color:#ff8fa8}
+.acard .run.warn{color:#ffd98a}
+.side{display:flex;flex-direction:column;gap:10px;min-height:0}
+.panel{background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:10px 12px;flex:0 0 auto}
+.panel.grow{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.panel h2{font-size:11.5px;font-weight:700;letter-spacing:1.8px;color:var(--cy);margin-bottom:9px}
+.crow{margin-bottom:9px}
+.crow .t{display:flex;font-size:11.5px;margin-bottom:4px}
+.crow .t i{font-style:normal;color:var(--dim);margin-left:auto}
+.bar{height:7px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:4px}
+.bar.g b{background:var(--ok)}.bar.b b{background:#58a6ff}.bar.a b{background:var(--warn)}
+.frow{display:flex;font-size:11.5px;padding:3px 0}
+.frow i{font-style:normal;color:var(--dim);margin-left:auto;font-variant-numeric:tabular-nums}
+#edges{overflow-y:auto;min-height:0;flex:1}
+.erow{border-left:2px solid rgba(63,185,80,.55);padding:3px 0 3px 9px;margin-bottom:6px}
+.erow .t{font-size:11px;color:#eef8ff;display:flex;align-items:center;gap:6px}
+.erow .t i{font-style:normal;color:var(--dim);font-size:9.5px;margin-left:auto;flex:0 0 auto}
+.erow .e{font-size:10px;color:var(--dim);margin-top:1px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erow.stale{border-left-color:rgba(210,153,34,.6)}
+.erow.stale .t i{color:var(--warn)}
+.ecap{font-size:10px;color:var(--dim2);letter-spacing:1px;margin-top:2px}
+footer{flex:0 0 auto;text-align:center;font-size:10px;color:var(--dim2);letter-spacing:1px;padding:8px 0 2px}
+.dmask{position:fixed;inset:0;background:rgba(2,5,10,.55);display:none;z-index:40}
+.drawer{position:fixed;top:0;right:-460px;width:440px;height:100vh;background:#0b1220;border-left:1px solid var(--line2);
+z-index:50;transition:right .22s;display:flex;flex-direction:column}
+.drawer.open{right:0}
+.dhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.dhead b{font-size:14.5px;color:#eef8ff;letter-spacing:1px}
+.dclose{margin-left:auto;cursor:pointer;color:var(--dim);font-size:16px;padding:2px 8px}
+.dclose:hover{color:#fff}
+.dbody{overflow-y:auto;padding:12px 16px;flex:1;min-height:0}
+.dsec{margin-bottom:14px}
+.dsec h3{font-size:11px;letter-spacing:1.6px;color:var(--cy);margin-bottom:6px}
+.dkv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:3px 10px;font-size:12px}
+.dkv .k{color:var(--dim)}
+.dkv .v{color:var(--tx);word-break:break-all}
+.dnote{font-size:11.5px;color:#9fb2c8;line-height:1.7;white-space:pre-wrap}
+@media (max-width:1560px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  main{grid-template-columns:minmax(0,1fr) minmax(380px,1fr) 270px}
+}
+@media (max-width:1250px){
+  main{grid-template-columns:minmax(0,1fr) 300px}
+  .topo{display:none}
+}
+@media (max-width:1080px){
+  main{grid-template-columns:1fr}
+  .topo{display:none}
+  .side{flex-direction:row;flex-wrap:wrap}
+  .panel{flex:1 1 240px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+</style></head>
+<body>
+<header>
+  <div class="brand"><h1>CMDB <i>资产中心</i></h1><p>topology.yaml 声明层 + 运行态现算</p></div>
+  <div class="hchips">
+    <span class="chip" id="chipYaml">—</span>
+    <span class="chip" id="chipAge">—</span>
+    <span class="chip bad" id="chipOffline" style="display:none"></span>
+  </div>
+  <div class="clock"><b id="clk">--:--:--</b><span id="dt">—</span></div>
+</header>
+<div class="banner bad" id="banner" style="display:none"></div>
+<section class="kpis" id="kpis"></section>
+<section class="hero" id="hero"></section>
+<main>
+  <section class="left" id="layers"></section>
+  <section class="panel topo">
+    <h2>依赖拓扑<em id="topoN">—</em></h2>
+    <div id="topoWrap"><svg id="topoSvg" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="tlegend">
+      <span><i style="border-color:#a371f7"></i>承载于</span>
+      <span><i style="border-color:#58a6ff"></i>依赖</span>
+      <span><i style="border-color:#00e5ff"></i>日志外发</span>
+      <span><i style="border-color:#f0883e"></i>网络出口</span>
+      <span><i class="dash" style="border-color:#d29922"></i>需复验</span>
+      <span style="color:var(--dim)">框红 = 失联</span>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="panel"><h2>纳管覆盖 · 三维口径</h2><div id="cov"></div></div>
+    <div class="panel"><h2>数据新鲜度</h2><div id="fresh"></div></div>
+    <div class="panel grow"><h2>依赖边 · 最近确认<em id="edgeN" class="ecap" style="margin-left:8px;font-weight:400"></em></h2><div id="edges"></div></div>
+  </aside>
+</main>
+<footer>只读投屏 · 10s 轮询 · 运行态最多延迟 30s（服务端聚合缓存） · 点击资产卡查看详情</footer>
+<div class="dmask" id="dMask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><b id="dTitle">资产详情</b><span class="dclose" id="dClose">✕</span></div>
+  <div class="dbody" id="dBody"></div>
+</div>
+<script>
+var DATA=null,sel=null;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ago(ts,nowts){if(ts==null)return null;
+  var d=Math.max(0,nowts-ts);
+  if(d<90)return d+' 秒前';
+  if(d<3600)return Math.floor(d/60)+' 分钟前';
+  if(d<86400)return Math.floor(d/3600)+' 小时前';
+  return Math.floor(d/86400)+' 天前';}
+function pctStr(n,t){return Math.round(n/t*100)+'%'}
+var CL={platform:'平台层',service:'服务层',edge:'边界层',unknown:'未确认',retired:'已下线'};
+var KL={hosted_on:'承载于',depends_on:'依赖',logs_to:'日志外发',upstream:'网络出口'};
+var CRI={1:'核心',2:'重要',3:'一般'};
+var STL={active:'在用',standby:'待用',planned:'未启用',retired:'已下线',external:'外部'};
+
+function dotCls(st){return st==='online'?'dot':st==='offline'?'dot bad':st==='unknown'?'dot warn':'dot off'}
+
+function runInfo(a){
+  var r=a.runtime||{};
+  var txt='',cls='';
+  if(a.liveness==='prometheus'){
+    if(r.status==='online'&&r.cpu!=null)
+      txt='CPU '+r.cpu+'% · 内存 '+(r.mem==null?'-':r.mem)+'% · 磁盘 '+(r.disk==null?'-':r.disk)+'%';
+    else if(r.status==='online')txt='在线 · 指标加载中';
+    else if(r.status==='offline'){txt='node_exporter 失联';cls='bad';}
+    else{txt='指标缺失（Prometheus 无序列）';cls='warn';}
+  }else if(a.liveness==='tcp_probe'){
+    if(r.probe){
+      var ps=Object.keys(r.probe).sort().map(function(p){
+        return p+':'+(r.probe[p]?'通':'断');}).join(' ');
+      if(r.status==='offline'){txt='探针全断 · '+ps;cls='bad';}
+      else if(r.status==='unknown'){txt='探针数据缺失';cls='warn';}
+      else txt='探针 '+ps;
+    }else{txt='探针数据缺失';cls='warn';}
+  }else txt='按设计不监控';
+  return {txt:txt,cls:cls};
+}
+
+function ld(nm,v){
+  var vv=(v==null)?'-':Math.round(v);
+  var col=v==null?'var(--dim2)':(v>=85?'var(--bad)':(v>=65?'var(--warn)':'var(--ok)'));
+  return '<div class="ld"><div class="n">'+nm+'</div><div class="w">'+vv+'<small>%</small></div>'
+    +'<div class="mbar"><b style="width:'+(v==null?0:Math.min(100,v))+'%;background:'+col+'"></b></div></div>';
+}
+
+function cardHtml(a){
+  var r=a.runtime||{};
+  var cls='acard';
+  if(r.status==='offline')cls+=' offline';
+  if(a.layer==='unknown')cls+=' unknownL';
+  var sub=esc(a.ip||'-')+(a.hostname?(' · '+esc(a.hostname)):'')
+    +' · '+(CRI[a.criticality]||'-')+' · '+esc(a.owner||'-')+' · '+(STL[a.status]||a.status||'-');
+  var la=null;
+  if(a.log_types.length)la=ago(r.last_log_at,DATA.now);
+  var logTxt=a.log_types.length?(la?('日志 '+la):'日志 7 天无')+(a.log_quiet_normal?' · 静默正常':''):'未接日志';
+  var loads='';
+  if(a.liveness==='prometheus'&&r.status==='online'&&r.cpu!=null){
+    loads='<div class="loads">'+ld('CPU',r.cpu)+ld('内存',r.mem)+ld('磁盘',r.disk)+'</div>';
+  }else{
+    var ri=runInfo(a);
+    loads='<div class="run '+ri.cls+'">'+esc(ri.txt)+'</div>';
+  }
+  return '<div class="'+cls+'" data-id="'+esc(a.id)+'">'
+    +'<div class="t"><span class="'+dotCls(r.status)+'"></span><b>'+esc(a.name||a.id)+'</b>'
+    +'<span class="lg">'+esc(logTxt)+'</span></div>'
+    +'<div class="sub">'+sub+'</div>'+loads+'</div>';
+}
+
+function render(d){
+  DATA=d;
+  var k=d.kpi||{},c=d.coverage||{};
+  $('kpis').innerHTML=
+    kpi('资产总数',k.total,'#00e5ff','sq')+
+    kpi('台账在管',k.managed+' <small>/ '+k.total+' · '+pctStr(k.managed,k.total||1)+'</small>','#3fb950','dot')+
+    kpi('指标覆盖',c.metric+' <small>/ '+c.total+'</small>','#58a6ff','sq')+
+    kpi('日志接入',c.log+' <small>/ '+c.total+'</small>','#a78bfa','ring')+
+    '<div class="kpi'+(k.unknown?' red':'')+'"><div class="hd"><span class="ic" style="background:rgba(248,81,73,.18)"><i style="background:var(--bad)"></i></span><span class="lb">待处置 · 未知资产</span></div><div class="v">'+k.unknown+(unkIps(d)?' <span class="ips">'+unkIps(d)+'</span>':'')+'</div></div>';
+  $('hero').innerHTML=heroHtml(d);
+  $('chipYaml').textContent='topology.yaml · updated '+(d.yaml.updated_at||'-');
+  $('chipAge').textContent='聚合于 '+hms(d.now)+' · TTL '+d.ttl+'s';
+  var co=$('chipOffline');
+  if(k.offline){co.style.display='';co.textContent='离线 '+k.offline+' 台';}
+  else co.style.display='none';
+  var bn=$('banner');
+  if(d.prom_err){bn.style.display='';bn.textContent='Prometheus 查询失败：'+d.prom_err+'（运行态显示为数据缺失）';}
+  else if(!d.yaml.ok){bn.style.display='';bn.textContent='topology.yaml 为空或未加载成功';}
+  else bn.style.display='none';
+
+  var byL={},order=[];
+  (d.layers||[]).forEach(function(l){byL[l.id]=[];order.push(l);});
+  d.assets.forEach(function(a){(byL[a.layer]=byL[a.layer]||[]).push(a);});
+  var html='';
+  order.forEach(function(l){
+    var list=byL[l.id]||[];
+    if(!list.length)return;
+    if(l.id==='retired'||l.id==='unknown'){
+      var bad=l.id==='unknown';
+      html+='<div class="lsec l-'+esc(l.id)+'"><div class="lcap"><i class="sp"></i>'+esc(l.name)
+        +'<em>'+list.length+' 台</em></div><div class="retline">'
+        +list.map(function(a){
+          return '<span class="retchip'+(bad?' bad':'')+'" data-id="'+esc(a.id)+'">'+esc(a.name||a.id)
+            +' · '+esc(a.ip||'-')+'（'+(STL[a.status]||a.status||'-')+'）</span>';}).join('')
+        +'</div></div>';
+      return;
+    }
+    html+='<div class="lsec l-'+esc(l.id)+'"><div class="lcap"><i class="sp"></i>'+esc(l.name)
+      +'<em>'+list.length+' 台</em></div><div class="agrid">'
+      +list.map(cardHtml).join('')+'</div></div>';
+  });
+  $('layers').innerHTML=html||'<div class="lsec">无资产数据</div>';
+  topoRender(d);
+
+  $('cov').innerHTML=covRow('指标',c.metric,c.total,'g')+covRow('日志',c.log,c.total,'b')
+    +covRow('台账',c.ledger,c.total,'a');
+  var fresh=[['资产总数',k.total],['声明层更新',d.yaml.updated_at||'-'],
+    ['yaml 修改',ago(d.yaml.mtime,d.now)||'-'],
+    ['运行态计算',hms(d.now)]];
+  $('fresh').innerHTML=fresh.map(function(f){
+    return '<div class="frow">'+esc(f[0])+'<i>'+esc(f[1])+'</i></div>';}).join('');
+  var eg=d.edges||[];
+  $('edgeN').textContent='共 '+eg.length+' 条 · 显示最近 '+Math.min(6,eg.length)+' 条';
+  $('edges').innerHTML=eg.slice(0,6).map(function(e){
+    return '<div class="erow'+(e.stale?' stale':'')+'">'
+      +'<div class="t">'+esc(e.src)+' → '+esc(e.dst)
+      +'<i>'+esc(e.verified_at||'?')+(e.stale?' · 需复验':'')+'</i></div>'
+      +'<div class="e">'+esc(KL[e.kind]||e.kind)+(e.port?(' · '+esc(e.port)):'')
+      +(e.evidence?(' · '+esc(e.evidence)):'')+'</div></div>';
+  }).join('')||'<div class="erow">无边数据</div>';
+
+  if(sel)fillDrawer(sel);
+}
+function kpi(lb,v,col,ic){
+  var shape=ic==='dot'?'border-radius:50%;':(ic==='ring'?'border-radius:50%;background:transparent;border:2px solid '+col:'');
+  return '<div class="kpi" style="border-bottom-color:'+col+'">'
+    +'<div class="hd"><span class="ic" style="background:'+col+'22"><i style="'+(ic==='ring'?'width:6px;height:6px;':'background:'+col+';width:8px;height:8px;')+shape+'"></i></span>'
+    +'<span class="lb">'+lb+'</span></div>'
+    +'<div class="v">'+v+'</div></div>';
+}
+function unkIps(d){
+  return (d.assets||[]).filter(function(a){return a.layer==='unknown';})
+    .map(function(a){return esc(a.ip||a.id);}).join(' · ');
+}
+function heroHtml(d){
+  var colmap={platform:'#3fb950',service:'#58a6ff',edge:'#00e5ff',unknown:'#f85149',retired:'#43506b'};
+  var byL={};
+  (d.assets||[]).forEach(function(a){byL[a.layer]=(byL[a.layer]||0)+1;});
+  var segs=[],tot=0;
+  (d.layers||[]).forEach(function(l){
+    var n=byL[l.id]||0;
+    if(n){segs.push([colmap[l.id]||'#43506b',n,l.name]);tot+=n;}
+  });
+  var C=2*Math.PI*34,off=0,parts='';
+  segs.forEach(function(s){
+    var len=s[1]/(tot||1)*C;
+    parts+='<circle cx="42" cy="42" r="34" fill="none" stroke="'+s[0]+'" stroke-width="9" '
+      +'stroke-dasharray="'+len.toFixed(1)+' '+(C-len).toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"></circle>';
+    off+=len;
+  });
+  var lg=segs.map(function(s){
+    return '<span><i style="background:'+s[0]+'"></i>'+esc(s[2])+' '+s[1]+'</span>';}).join('');
+  var c=d.coverage||{};
+  var covPct=Math.round(c.metric/(c.total||1)*100);
+  var logPct=Math.round(c.log/(c.total||1)*100);
+  var ledPct=Math.round(c.ledger/(c.total||1)*100);
+  return '<div class="hdcol"><div class="donut"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="分层资产占比">'
+    +'<circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="9"></circle>'+parts
+    +'</svg><div class="dc"><b>'+tot+'</b><span>资产</span></div></div>'
+    +'<div class="legend">'+lg+'</div></div>'
+    +'<div class="metrics">'
+    +'<div class="m lead"><div class="n">'+covPct+'<small>%</small></div><div class="t">指标覆盖</div></div>'
+    +'<div class="m"><div class="n">'+logPct+'<small>%</small></div><div class="t">日志接入</div></div>'
+    +'<div class="m"><div class="n">'+ledPct+'<small>%</small></div><div class="t">台账在管</div></div>'
+    +'</div>';
+}
+function covRow(nm,n,t,cl){
+  return '<div class="crow"><div class="t">'+nm+' <i>'+n+' / '+t+'</i></div>'
+    +'<div class="bar '+cl+'"><b style="width:'+pctStr(n,t||1)+'"></b></div></div>';
+}
+function hms(ts){var d=new Date(ts*1000);
+  return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);}
+
+function findA(id){return (DATA.assets||[]).filter(function(a){return a.id===id;})[0]}
+/* ---- v1.5 依赖拓扑：分层 SVG 连线图 ---- */
+function topoRender(d){
+  var svg=$('topoSvg');
+  var KC={hosted_on:'#a371f7',depends_on:'#58a6ff',logs_to:'#00e5ff',upstream:'#f0883e'};
+  var W=640,H=380,NW=118,NH=36;
+  var cols={platform:[],service:[],edge:[]};
+  (d.assets||[]).forEach(function(a){if(cols[a.layer])cols[a.layer].push(a);});
+  Object.keys(cols).forEach(function(k){
+    cols[k].sort(function(a,b){return (a.criticality||9)-(b.criticality||9);});});
+  var colX={platform:8,service:224,edge:440};
+  var colL={platform:'平 台 层',service:'服 务 层',edge:'边 界 层'};
+  var pos={},nodes='';
+  Object.keys(cols).forEach(function(lk){
+    var list=cols[lk],x=colX[lk],n=list.length;
+    if(!n)return;
+    nodes+='<text x="'+(x+NW/2)+'" y="16" font-size="9.5" fill="#43506b" text-anchor="middle">'+colL[lk]+'</text>';
+    list.forEach(function(a,i){
+      var y=Math.round(28+(i+0.5)*((H-56)/n)-NH/2);
+      pos[a.id]={x:x,y:y};
+      var st=(a.runtime||{}).status;
+      var stc=st==='offline'?'#f85149':(st==='unknown'?'#d29922':'rgba(0,229,255,.4)');
+      var dotc=st==='offline'?'#f85149':(st==='unknown'?'#d29922':(st==='online'?'#3fb950':'#5f7186'));
+      nodes+='<g class="tnode" data-id="'+esc(a.id)+'">'
+        +'<title>'+esc(a.name||a.id)+' · '+esc(a.ip||'')+'</title>'
+        +'<rect class="tbox" x="'+x+'" y="'+y+'" width="'+NW+'" height="'+NH+'" rx="8" '
+        +'fill="rgba(19,28,44,.92)" stroke="'+stc+'" stroke-width="1"/>'
+        +'<circle cx="'+(x+13)+'" cy="'+(y+NH/2)+'" r="3.5" fill="'+dotc+'"/>'
+        +'<text x="'+(x+24)+'" y="'+(y+15)+'" font-size="11" fill="#eef8ff" font-weight="600">'
+        +esc(String(a.name||a.id).slice(0,9))+'</text>'
+        +'<text x="'+(x+24)+'" y="'+(y+28)+'" font-size="8.5" fill="#5f7186">'+esc(a.ip||a.id)+'</text></g>';
+    });
+  });
+  var hasUp=(d.edges||[]).some(function(e){return !pos[e.src]||!pos[e.dst];});
+  if(hasUp){
+    pos.__up={x:566,y:(H-NH)/2};
+    nodes+='<g data-id="__up"><rect class="tbox" x="566" y="'+((H-NH)/2)+'" width="66" height="'+NH
+      +'" rx="8" fill="rgba(19,28,44,.92)" stroke="rgba(240,136,62,.5)" stroke-width="1" stroke-dasharray="4,3"/>'
+      +'<text x="599" y="'+((H-NH)/2+15)+'" font-size="10.5" fill="#ffd98a" text-anchor="middle">上游 /</text>'
+      +'<text x="599" y="'+((H-NH)/2+28)+'" font-size="10.5" fill="#ffd98a" text-anchor="middle">互联网</text></g>';
+  }
+  var defs='<defs>';
+  Object.keys(KC).forEach(function(k){
+    defs+='<marker id="arr-'+k+'" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">'
+      +'<path d="M0,0 L8,4 L0,8 z" fill="'+KC[k]+'"/></marker>';});
+  defs+='<marker id="arr-stale" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">'
+    +'<path d="M0,0 L8,4 L0,8 z" fill="#d29922"/></marker></defs>';
+  var edges='',drawn=0;
+  (d.edges||[]).forEach(function(e){
+    var s=pos[e.src],t=pos[e.dst];
+    if(!s||!t)return;
+    drawn++;
+    var sc=e.stale?'#d29922':(KC[e.kind]||'#5f7186');
+    var mk=e.stale?'arr-stale':(KC[e.kind]?('arr-'+e.kind):null);
+    var d0;
+    if(s.x===t.x){
+      var lx=s.x-42;
+      d0='M '+s.x+' '+(s.y+NH/2)+' C '+lx+' '+(s.y+NH/2)+', '+lx+' '+(t.y+NH/2)+', '+t.x+' '+(t.y+NH/2);
+    }else{
+      var x1=s.x+NW,y1=s.y+NH/2,x2=t.x,y2=t.y+NH/2,mx=(x1+x2)/2;
+      d0='M '+x1+' '+y1+' C '+mx+' '+y1+', '+mx+' '+y2+', '+x2+' '+y2;
+    }
+    edges+='<path d="'+d0+'" fill="none" '
+      +'stroke="'+sc+'" stroke-width="'+(e.stale?1:1.4)+'" opacity=".8"'
+      +(e.stale?' stroke-dasharray="5,4"':'')
+      +(mk?(' marker-end="url(#'+mk+')"'):'')+'/>';
+  });
+  svg.setAttribute('viewBox','0 0 640 380');
+  svg.innerHTML=defs+edges+nodes;
+  $('topoN').textContent='共 '+(d.edges||[]).length+' 边 · 绘制 '+drawn+' · '
+    +(d.assets||[]).length+' 资产';
+}
+function fillDrawer(id){
+  var a=findA(id);if(!a)return;
+  $('dTitle').textContent=a.name||a.id;
+  var r=a.runtime||{},h='';
+  h+='<div class="dsec"><h3>基本信息</h3><div class="dkv">'
+    +kv('ID',a.id)+kv('IP',a.ip)+kv('主机名',a.hostname||'-')
+    +kv('分层',CL[a.layer]||a.layer)+kv('声明状态',STL[a.status]||a.status)
+    +kv('重要度',(CRI[a.criticality]||'-')+'（P'+(a.criticality||'-')+'）')
+    +kv('负责人',a.owner||'-')+kv('角色',(a.roles||[]).join(' / ')||'-')
+    +'</div></div>';
+  var snmp=r.snmp||{};
+  h+='<div class="dsec"><h3>存活与指标</h3><div class="dkv">'
+    +kv('判定方式',a.liveness)+kv('运行态',r.status||'不监控（none）')
+    +(a.liveness==='prometheus'?(kv('CPU',r.cpu==null?'-':r.cpu+'%')+kv('内存',r.mem==null?'-':r.mem+'%')+kv('磁盘',r.disk==null?'-':r.disk+'%')):'')
+    +(a.probe_ports.length?kv('探测端口',(a.probe_ports||[]).join(' / ')
+      +(r.probe?('（'+Object.keys(r.probe).sort().map(function(p){return p+':'+(r.probe[p]?'通':'断');}).join(' ')+'）'):'')):'')
+    +(snmp.version?kv('SNMP',snmp.version+' · community '+(snmp.community_present?'已配置（不回显）':'无')
+      +(snmp.allowed_from?(' · 限 '+snmp.allowed_from):'')):'')
+    +'</div></div>';
+  h+='<div class="dsec"><h3>日志接入</h3><div class="dkv">'
+    +kv('声明类型',a.log_types.join(' / ')||'-')
+    +kv('最近日志',(a.log_types.length?(ago(r.last_log_at,DATA.now)||'7 天窗口内无日志'):'未接入'))
+    +(a.log_quiet_normal?'<div class="v" style="grid-column:2;color:#ffd98a;font-size:11px">该设备有流量才产日志，静默属正常状态</div>':'')
+    +'</div></div>';
+  if((a.source_aliases||[]).length)
+    h+='<div class="dsec"><h3>source 别名</h3><div class="dnote">'+esc(a.source_aliases.join('  ·  '))+'</div></div>';
+  var ein=(DATA.edges||[]).filter(function(e){return e.dst===a.id;});
+  var eout=(DATA.edges||[]).filter(function(e){return e.src===a.id;});
+  function edgeRows(list,dir){
+    return list.map(function(e){
+      var o=dir==='out'?e.dst:e.src;
+      return '<div class="erow'+(e.stale?' stale':'')+'"><div class="t">'
+        +(dir==='out'?('→ '+esc(o)):('← '+esc(o)))
+        +'<i>'+esc(e.verified_at||'?')+'</i></div><div class="e">'
+        +esc(KL[e.kind]||e.kind)+(e.port?(' · '+esc(e.port)):'')
+        +(e.evidence?(' · '+esc(e.evidence)):'')+'</div></div>';
+    }).join('')||'<div class="erow">无</div>';
+  }
+  h+='<div class="dsec"><h3>出边（谁依赖它 / 日志去向）</h3>'+edgeRows(eout,'out')+'</div>';
+  h+='<div class="dsec"><h3>入边（它跑在哪 / 依赖谁）</h3>'+edgeRows(ein,'in')+'</div>';
+  if(a.note)h+='<div class="dsec"><h3>备注</h3><div class="dnote">'+esc(a.note)+'</div></div>';
+  $('dBody').innerHTML=h;
+}
+function kv(k,v){return '<div class="k">'+esc(k)+'</div><div class="v">'+esc(v==null?'-':v)+'</div>'}
+
+document.addEventListener('click',function(e){
+  var card=e.target.closest('.acard,.retchip,.tnode');
+  if(card){var id=card.getAttribute('data-id');
+    if(id==='__up')return;
+    sel=id;fillDrawer(sel);
+    $('drawer').classList.add('open');$('dMask').style.display='block';return;}
+  if(e.target.closest('#dClose')||e.target.id==='dMask'){
+    $('drawer').classList.remove('open');$('dMask').style.display='none';}
+});
+function clock(){var d=new Date();
+  $('clk').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);
+  $('dt').textContent=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+clock();setInterval(clock,1000);
+function poll(){
+  fetch('/api/cmdb',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    if(!d||!d.assets)return;
+    render(d);
+  }).catch(function(){
+    var bn=$('banner');bn.style.display='';
+    bn.textContent='接口请求失败，正在重试…';
+  });
+}
+poll();setInterval(poll,10000);
+</script>
+</body></html>

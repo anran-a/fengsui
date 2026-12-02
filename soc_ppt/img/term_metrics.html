@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0D1117;font-family:'WenQuanYi Micro Hei',monospace;}
+.bar{background:#161B22;padding:10px 14px;display:flex;gap:8px;align-items:center;}
+.dot{width:11px;height:11px;border-radius:50%;}
+.t{color:#8B949E;font-size:14px;margin-left:8px;font-family:sans-serif;}
+.pre{padding:16px 20px;font-size:15px;line-height:1.55;white-space:pre;color:#C9D1D9;}
+.g{color:#3DDC97;} .o{color:#F5A623;} .c{color:#29D3E8;} .r{color:#FF6B6B;}
+</style></head><body>
+<div class="bar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span class="t">sec_exporter :9201/metrics · 近 1h 日志接入量</span></div>
+<div class="pre"><span class="g">$ curl :9201/metrics | grep graylog_messages_total</span>
+graylog_messages_total{log_type=&quot;filterlog&quot;} 417
+graylog_messages_total{log_type=&quot;waf_access&quot;} 0
+graylog_messages_total{log_type=&quot;waf_error&quot;} 0
+graylog_messages_total{log_type=&quot;modsec_audit&quot;} 0
+graylog_messages_total{log_type=&quot;system&quot;} 1723
+graylog_messages_total{log_type=&quot;all&quot;} 2143
+net_probe_config_loaded 1
+net_probe_config_age_seconds 36550
+<span class="g">▶ 日志正在持续入库（2026-12-01 09:41 实测）</span></div>
+</body></html>

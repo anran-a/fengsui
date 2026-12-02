@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0D1117;font-family:'WenQuanYi Micro Hei',monospace;}
+.bar{background:#161B22;padding:10px 14px;display:flex;gap:8px;align-items:center;}
+.dot{width:11px;height:11px;border-radius:50%;}
+.t{color:#8B949E;font-size:14px;margin-left:8px;font-family:sans-serif;}
+.pre{padding:16px 20px;font-size:15px;line-height:1.55;white-space:pre;color:#C9D1D9;}
+.g{color:#3DDC97;} .o{color:#F5A623;} .c{color:#29D3E8;} .r{color:#FF6B6B;}
+</style></head><body>
+<div class="bar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span class="t">root@pve-01: pveversion &amp;&amp; qm list</span></div>
+<div class="pre"><span class="g">$ pveversion</span>
+pve-manager 9.2.2 (running kernel: 6.14.11-2-pve)
+<span class="g">$ qm list</span>
+VMID NAME        STATUS   MEM(MB) BOOTDISK(GB)
+100 nginx-controller  running  8196   64
+101 win11(攻击机)    running  16384  500
+102 http01(靶机)     running  2048   32
+103 win11-yxh        running  16384  500
+104 dns(.134)        running  4096   32
+105 mail(.135)       running  2048   32
+106 graylog(.137)    running  8196   200
+107 AIOps(.138)      running  8196   100
+108 WAF(.139)        running  8196   100
+109 OPNsense(.142)   running  12288  32
+110 HillstoneWAF     running  8196   100
+<span class="g">▶ 11 个虚拟机全部 running（2026-12-01 09:21 实测）</span></div>
+</body></html>

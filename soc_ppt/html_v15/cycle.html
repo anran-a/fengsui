@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>SOC 大屏轮播</title>
+<style>
+html,body{margin:0;height:100%;background:#04070d;overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s}
+iframe.on{opacity:1}
+#hud{position:fixed;right:14px;bottom:12px;display:flex;gap:10px;align-items:center;
+background:rgba(8,14,24,.72);border:1px solid rgba(0,229,255,.22);border-radius:999px;
+padding:5px 14px;font:11px/1.4 system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+color:#7d93a8;z-index:9;user-select:none}
+#hud b{color:#00E5FF;font-weight:600}
+#cd{font-family:ui-monospace,Consolas,monospace;min-width:34px;text-align:right}
+#dots{display:flex;gap:5px}
+#dots i{width:7px;height:7px;border-radius:50%;background:#31445a}
+#dots i.on{background:#00E5FF;box-shadow:0 0 8px rgba(0,229,255,.7)}
+#hint{font-size:9.5px;color:#44586c}
+</style></head><body>
+<div id="frames"></div>
+<div id="hud" title="双击画面进入全屏"><b id="lbl">—</b><span id="cd">—</span><div id="dots"></div><span id="hint">双击全屏</span></div>
+<script>
+var PAGES={board:['/board','全景大屏'],cmdb:['/cmdb','CMDB 资产'],tickets:['/tickets','工单列表'],
+logwall:['http://192.168.3.138:8088/','日志墙'],
+agents:['/agents','AI 班组'],review:['/review','成效复盘'],attack:['/attack','攻击态势'],
+grafana:['http://192.168.3.138:3000/d/sec-ops-center/9fc2f2e?kiosk','Grafana 指挥中心']};
+var q=new URLSearchParams(location.search);
+var order=(q.get('pages')||'board,cmdb,logwall,agents').split(',')
+  .map(function(s){return s.trim();}).filter(function(s){return PAGES[s];});
+if(!order.length)order=['board','cmdb','logwall','agents'];
+var sec=Math.min(300,Math.max(5,parseInt(q.get('sec')||'30',10)||30));
+var fr=document.getElementById('frames'),dots=document.getElementById('dots'),
+    lbl=document.getElementById('lbl'),cd=document.getElementById('cd');
+var els=order.map(function(k){
+  var f=document.createElement('iframe');
+  f.src=PAGES[k][0];f.setAttribute('allow','fullscreen');fr.appendChild(f);
+  var d=document.createElement('i');dots.appendChild(d);
+  return {f:f,d:d,name:PAGES[k][1]};
+});
+var cur=0,left=sec;
+function show(i){
+  els.forEach(function(e,j){e.f.classList.toggle('on',j===i);e.d.classList.toggle('on',j===i);});
+  lbl.textContent=els[i].name;cd.textContent=left+'s';
+}
+function tick(){
+  left--;
+  if(left<=0){cur=(cur+1)%els.length;left=sec;show(cur);}
+  else cd.textContent=left+'s';
+}
+show(0);setInterval(tick,1000);
+document.addEventListener('dblclick',function(){
+  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
+});
+</script>
+</body></html>

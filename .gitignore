@@ -1,0 +1,9 @@
+# Python 环境/缓存（可重建）
+soc_ppt/mcpenv/
+soc_ppt/__pycache__/
+__pycache__/
+*.pyc
+
+# Chromium 运行库与系统依赖包（可重建）
+soc_ppt/chrome_libs/
+soc_ppt/debs/

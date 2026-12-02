@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>AI 班组 · 实时战位</title>
+<style>
+/* SOC 大屏 v1.5 共享设计令牌 —— 各页面 <style> 顶部原样内联 */
+:root{
+  --bg:#04070d; --bg2:#070d18;
+  --panel:rgba(10,18,32,.72); --panel2:rgba(13,24,42,.85);
+  --line:rgba(0,229,255,.16); --line2:rgba(0,229,255,.32);
+  --cyan:#00E5FF; --purple:#B388FF; --green:#00E676; --red:#FF3D71;
+  --orange:#FFA726; --blue:#4D9FFF; --pink:#FF6EC7;
+  --fg:#d6e6f5; --fg-dim:#7d93a8; --fg-faint:#44586c;
+  --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:radial-gradient(1200px 700px at 70% -10%,#0a1626 0%,var(--bg) 55%)}
+body{font:14px/1.5 system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:var(--fg)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.glow{text-shadow:0 0 14px rgba(0,229,255,.55)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;align-items:center;gap:14px;padding:14px 22px 10px}
+header.top h1{font-size:22px;letter-spacing:2px;color:var(--cyan)}
+header.top h1 i{font-style:normal;color:var(--purple)}
+header.top .sub{font-size:11px;color:var(--fg-dim)}
+header.top .clock{margin-left:auto;text-align:right}
+header.top .clock b{font-family:var(--mono);font-size:24px;color:var(--cyan);text-shadow:0 0 16px rgba(0,229,255,.5)}
+header.top .clock span{display:block;font-size:11px;color:var(--fg-dim)}
+nav.links{display:flex;gap:8px}
+nav.links a{font-size:11px;color:var(--fg-dim);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+nav.links a:hover{color:var(--cyan);border-color:var(--line2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.on{background:var(--green);box-shadow:0 0 10px rgba(0,230,118,.8)}
+.dot.off{background:var(--red);box-shadow:0 0 10px rgba(255,61,113,.7)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(0,229,255,.25);border-radius:6px}
+
+/* ===== 页面级 ===== */
+body{display:flex;flex-direction:column}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:2px 20px 14px}
+.net{display:none;align-items:center;gap:7px;font-size:12px;color:var(--red);border:1px solid rgba(255,61,113,.45);border-radius:999px;padding:3px 12px;background:rgba(255,61,113,.07)}
+.net.show{display:flex}
+.ptitle{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--cyan);letter-spacing:1px}
+.ptitle::before{content:'▍';text-shadow:0 0 8px rgba(0,229,255,.6)}
+.pnote{margin-left:auto;font-size:11px;color:var(--fg-faint);font-family:var(--mono);letter-spacing:0}
+
+/* 角色卡区 */
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.acard{position:relative;display:flex;flex-direction:column;padding:16px 18px 13px;overflow:hidden;transition:filter .4s}
+.acard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan) 30%,var(--cyan) 70%,transparent);opacity:.55;z-index:2}
+.acard .inner{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.acard.offline .inner{filter:saturate(.25) brightness(.78)}
+.offtag{position:absolute;top:12px;right:14px;z-index:3;font-size:11px;letter-spacing:2px;color:var(--red);border:1px solid rgba(255,61,113,.55);border-radius:999px;padding:1px 10px;background:rgba(255,61,113,.14);text-shadow:0 0 8px rgba(255,61,113,.5)}
+.ahead{display:flex;align-items:baseline;gap:10px}
+.cname{font-size:32px;font-weight:700;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 18px rgba(0,229,255,.45)}
+.ename{font-size:12px;color:var(--fg-faint);font-family:var(--mono)}
+.rolechip{margin-left:auto;font-size:11px;letter-spacing:1px;color:var(--purple);border:1px solid rgba(179,136,255,.4);border-radius:999px;padding:2px 10px;background:rgba(179,136,255,.07)}
+.beat{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg)}
+.beat .dot{animation:pulse 2.2s ease-out infinite}
+.beat i{font-style:normal;font-size:11px;color:var(--fg-faint);font-family:var(--mono)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,230,118,.5)}70%{box-shadow:0 0 0 7px rgba(0,230,118,0)}100%{box-shadow:0 0 0 0 rgba(0,230,118,0)}}
+.acard.offline .beat .dot{animation:none}
+.duty{font-size:14px;color:var(--fg);letter-spacing:.5px}
+.duty b{color:var(--orange);font-weight:600}
+.ep{font-size:12px;color:var(--fg-dim);font-family:var(--mono)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px 7px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--mono);font-size:33px;font-weight:600;line-height:1.05;color:#fff}
+.stat b i{font-style:normal;font-size:13px;font-weight:400;color:var(--fg-dim)}
+.stat span{font-size:12px;color:var(--fg-dim)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;min-height:24px}
+.hb{font-size:12px;color:var(--cyan);border:1px solid var(--line2);border-radius:6px;padding:1px 9px;background:rgba(0,229,255,.06);font-family:var(--mono)}
+.ab{font-size:11px;color:var(--fg-dim);border:1px dashed rgba(125,147,168,.35);border-radius:6px;padding:1px 7px;font-family:var(--mono)}
+.speech{flex:none;min-height:86px;display:flex;flex-direction:column;gap:6px;background:rgba(4,10,20,.55);border:1px solid var(--line);border-left:2px solid var(--cyan);border-radius:8px;padding:9px 12px;overflow:hidden}
+.sl{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--fg-dim);letter-spacing:1px}
+.sl time{font-family:var(--mono);letter-spacing:0;color:var(--fg-faint)}
+.speech p{font-size:13.5px;line-height:1.55;color:var(--fg);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.speech p .dim{color:var(--fg-faint)}
+/* 近期经办迷你时间线 */
+.mini{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;background:rgba(4,10,20,.4);padding:6px 12px 3px;overflow:hidden}
+.mt{flex:none;font-size:11px;color:var(--fg-dim);letter-spacing:2px;padding-bottom:4px;border-bottom:1px solid rgba(0,229,255,.1)}
+.mrows{flex:1;min-height:0;display:flex;flex-direction:column}
+.mrow{flex:1;min-height:0;display:flex;align-items:center;gap:10px;font-size:12px;border-bottom:1px dashed rgba(0,229,255,.07)}
+.mrow:last-child{border-bottom:none}
+.mtime{color:var(--fg-faint);width:44px;flex:none;font-size:11.5px}
+.mtk{flex:1;min-width:0;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+.mrow .badge{margin-left:auto;flex:none;font-size:10.5px;padding:0 6px;line-height:18px}
+.mempty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--fg-faint);font-size:12px;letter-spacing:1px}
+
+/* 派工流 */
+.ticker{height:312px;display:flex;flex-direction:column;padding:12px 16px 8px;min-height:0}
+.ticker .ptitle{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.flows{flex:1;min-height:0;display:flex;flex-direction:column}
+.trow{flex:1;min-height:0;display:flex;align-items:center;gap:12px;border-bottom:1px dashed rgba(0,229,255,.08);font-size:13px}
+.trow:last-child{border-bottom:none}
+.tt{width:68px;color:var(--fg-dim);font-size:12.5px}
+.tk{width:206px;color:var(--blue);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ta{width:122px;color:var(--fg);white-space:nowrap}
+.ta i{font-style:normal;font-size:10px;color:var(--fg-faint);border:1px solid rgba(125,147,168,.3);border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}
+.badge{flex:none;font-size:11px;border-radius:4px;padding:1px 7px;border:1px solid rgba(125,147,168,.35);color:var(--fg-dim);white-space:nowrap}
+.b-spoken{color:var(--cyan);border-color:rgba(0,229,255,.5);background:rgba(0,229,255,.08)}
+.b-skipped{color:var(--fg-faint);border-color:rgba(68,88,108,.5)}
+.b-running{color:var(--orange);border-color:rgba(255,167,38,.55);background:rgba(255,167,38,.08)}
+.b-held{color:var(--purple);border-color:rgba(179,136,255,.5)}
+.b-assigned{color:var(--blue);border-color:rgba(77,159,255,.5)}
+.b-error{color:var(--red);border-color:rgba(255,61,113,.55);background:rgba(255,61,113,.08)}
+.b-done{color:var(--green);border-color:rgba(0,230,118,.5)}
+.vchip{margin-right:9px;font-size:10.5px;border-radius:4px;padding:0 6px;border:1px solid}
+.v-tp{color:var(--red);border-color:rgba(255,61,113,.6)}
+.v-fp{color:var(--green);border-color:rgba(0,230,118,.55)}
+.v-ch{color:var(--orange);border-color:rgba(255,167,38,.6)}
+.v-ic{color:#8fa6ba;border-color:rgba(143,166,186,.45)}
+.tsum{flex:1;min-width:0;color:var(--fg-dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsum .dim{color:var(--fg-faint)}
+
+/* 空态 */
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--fg-dim)}
+.empty .ring{width:58px;height:58px;border-radius:50%;border:2px dashed rgba(0,229,255,.4);animation:spin 7s linear infinite}
+.empty b{font-size:22px;letter-spacing:8px;color:var(--cyan);font-weight:600}
+.empty span{font-size:13px;color:var(--fg-faint)}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>AI 班组 <i>实时战位</i></h1>
+  <div class="sub">四个人管一支 AI 班组 · 派工 → 研判 → 处置 → 复核 → 关单</div>
+  <div class="net" id="net"><span class="dot off"></span>链路离线 · 自动重试中</div>
+  <nav class="links">
+    <a href="/board">态势大屏</a><a href="/cmdb">资产中心</a><a href="/tickets">工单台</a>
+  </nav>
+  <div class="clock"><b id="clk">--:--:--</b><span id="clkd">----载入中</span></div>
+</header>
+
+<main>
+  <section class="cards" id="cards"></section>
+  <section class="panel ticker">
+    <div class="ptitle">派工流<span class="pnote" id="tnote">最近 12 轮 · 新增在上</span></div>
+    <div class="flows" id="flows"></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+/* ===== 常量 ===== */
+const NAMES={pm:'天工','sec-eng':'开物','ops-eng':'格物',human:'人工'};
+const DUTY={pm:'派工 · 复核 · 关单', 'sec-eng':'安全事件定性 + <b>WAF 处置</b>', 'ops-eng':'主机侧诊断 + <b>runbook</b>'};
+const ROLE_CN={router:'项目经理',worker:'安全/运维工程师',reviewer:'复核人',closer:'关单人',human:'人工值班'};
+const ROLE_TAG={router:'ROUTER',worker:'WORKER',reviewer:'REVIEWER',closer:'CLOSER',human:'HUMAN'};
+const ORDER=['pm','sec-eng','ops-eng'];
+const OFFLINE_SEC=120;
+const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+const VCN={true_positive:'真实威胁',false_positive:'误报',challenge:'存疑复核',inconclusive:'证据不足'};
+const VCL={true_positive:'v-tp',false_positive:'v-fp',challenge:'v-ch',inconclusive:'v-ic'};
+const STC={spoken:'b-spoken',skipped:'b-skipped',running:'b-running',held:'b-held',assigned:'b-assigned',error:'b-error',failed:'b-error',done:'b-done',closed:'b-done'};
+const STN={spoken:'发言',skipped:'跳过',running:'在办',held:'持锁',assigned:'已派',error:'异常',failed:'失败',done:'完结',closed:'完结'};
+
+let AGENTS=null, TURNS=[];
+
+/* ===== 工具 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+function fmtHMS(ts){if(ts==null)return '--:--:--';const d=new Date(ts*1000);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
+function sameDay(ts){if(ts==null)return false;const d=new Date(ts*1000),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();}
+function trunc(s,n){if(s==null)return'';s=String(s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n)+'…':s;}
+function parsePayload(t){if(t==null)return{};if(typeof t==='object')return t;try{return JSON.parse(t)||{};}catch(e){return{};}}
+function stripPrefix(s){return String(s==null?'':s).replace(/^\[[^\]]*\]\s*/,'');}
+
+/* ===== 时钟 ===== */
+function tick(){
+  const d=new Date();
+  $('clk').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  $('clkd').textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+WEEK[d.getDay()];
+}
+setInterval(tick,1000);tick();
+
+/* ===== 推导 ===== */
+function isOffline(a){
+  if(!a)return true;
+  if(typeof a.online==='boolean')return !a.online;
+  const hb=a.heartbeat_at||0;
+  return !((Date.now()/1000-hb)<=OFFLINE_SEC);
+}
+function latestSpoken(name){
+  for(const t of TURNS){
+    if(t.assignee!==name||t.status!=='spoken')continue;
+    const p=parsePayload(t.payload);
+    let text=p.conclusion||p.reason||(typeof p.evidence==='string'?p.evidence:null)||stripPrefix(t.speech)||null;
+    if(text)return{text,ts:t.granted_at||t.ended_at,verdict:p.verdict||null};
+  }
+  return null;
+}
+function turnCountToday(name){
+  let c=0;
+  for(const t of TURNS){if(t.assignee===name&&sameDay(t.granted_at||t.ended_at))c++;}
+  return c;
+}
+
+/* ===== 渲染：角色卡 ===== */
+function miniRows(name){
+  const list=TURNS.filter(t=>t.assignee===name).slice(0,5);
+  if(!list.length)return '<div class="mempty">今日暂无经办 · 待新工单</div>';
+  return list.map(t=>{
+    const p=parsePayload(t.payload);
+    let chip,cls;
+    if(p.verdict){chip=VCN[p.verdict]||p.verdict;cls=VCL[p.verdict]||'v-ic';}
+    else if(t.role==='router'){chip='派工';cls='b-assigned';}
+    else if(t.status==='spoken'){chip=ROLE_TAG[t.role]==='REVIEWER'?'复核':'发言';cls=t.status==='spoken'?'b-spoken':'';}
+    else{chip=STN[t.status]||t.status||'—';cls=STC[t.status]||'';}
+    const ts=t.granted_at||t.ended_at;
+    let hh='--:--';
+    if(ts){const d=new Date(ts*1000);hh=pad(d.getHours())+':'+pad(d.getMinutes());}
+    return '<div class="mrow"><span class="mtime num">'+hh+'</span><span class="mtk num">'+esc(t.ticket_id||'—')+'</span><span class="badge '+cls+'">'+esc(chip)+'</span></div>';
+  }).join('');
+}
+function cardHTML(name,a){
+  const cn=NAMES[name]||name;
+  const known=!!a;
+  const off=isOffline(a);
+  const role=(a&&a.role)||'worker';
+  const duty=DUTY[name]||(role==='router'?'派工 · 复核 · 关单':'事件研判与处置');
+  const ep=(a&&a.endpoint)||'—';
+  const inf=a?(a.in_flight==null?0:a.in_flight):0;
+  const maxf=a&&a.max_in_flight!=null?a.max_in_flight:'—';
+  const handles=(a&&Array.isArray(a.handles)?a.handles:[]);
+  const actions=(a&&Array.isArray(a.actions)?a.actions:[]);
+  const today=turnCountToday(name);
+  const sp=latestSpoken(name);
+  const now=Date.now()/1000;
+  const hb=(a&&a.heartbeat_at)?Math.max(0,Math.round(now-a.heartbeat_at))+'s 前':'—';
+  const tags=handles.map(h=>'<span class="hb">'+esc(h)+'</span>').join('')
+    +actions.map(x=>'<span class="ab">'+esc(x)+'</span>').join('');
+  return '<article class="acard panel'+(off?' offline':'')+'">'
+    +(off?'<div class="offtag">离 线</div>':'')
+    +'<div class="inner">'
+    +'<div class="ahead"><span class="cname">'+esc(cn)+'</span><span class="ename">'+esc(name)+'</span>'
+    +'<span class="rolechip">'+esc(ROLE_CN[role]||role)+' · '+esc(ROLE_TAG[role]||role)+'</span></div>'
+    +'<div class="beat"><span class="dot '+(off?'off':'on')+'"></span>'+(off?'离线':'在线')
+    +(known?'<i>心跳 '+esc(hb)+'</i>':'<i>未注册</i>')+'</div>'
+    +'<div class="duty">'+duty+'</div>'
+    +'<div class="ep">'+esc(ep)+'</div>'
+    +'<div class="stats">'
+      +'<div class="stat"><b>'+inf+'<i>/'+esc(maxf)+'</i></b><span>在办任务</span></div>'
+      +'<div class="stat"><b>'+today+'</b><span>今日经手轮次</span></div>'
+      +'<div class="stat"><b>'+actions.length+'</b><span>授权动作</span></div>'
+    +'</div>'
+    +'<div class="tags">'+(tags||'<span class="ab">—</span>')+'</div>'
+    +'<div class="speech"><div class="sl"><span>最近发言</span><time>'+(sp?fmtHMS(sp.ts):'—')+'</time></div>'
+    +'<p>'+(sp?esc(trunc(sp.text,60)):'<span class="dim">暂无发言 · 班组静默待命</span>')+'</p></div>'
+    +'<div class="mini"><div class="mt">近期经办</div><div class="mrows">'+miniRows(name)+'</div></div>'
+    +'</div>'
+    +'</article>';
+}
+function renderCards(){
+  const el=$('cards');
+  if(!AGENTS||!AGENTS.length){el.innerHTML=emptyHTML();return;}
+  const by={};AGENTS.forEach(a=>{if(a&&a.name)by[a.name]=a;});
+  el.innerHTML=ORDER.map(n=>cardHTML(n,by[n])).join('');
+}
+function emptyHTML(){
+  return '<div class="empty"><div class="ring"></div><b>班组待命</b><span>暂无班组数据 · 每 5 秒自动重试</span></div>';
+}
+
+/* ===== 渲染：派工流 ===== */
+function renderFlows(){
+  const el=$('flows');
+  const list=Array.isArray(TURNS)?TURNS.slice(0,12):[];
+  $('tnote').textContent='最近 12 轮 / 共 '+((TURNS&&TURNS.length)||0)+' 轮 · 新增在上';
+  if(!list.length){el.innerHTML='<div class="empty" style="height:100%"><b style="letter-spacing:4px;font-size:16px;color:var(--fg-faint)">暂无轮次流水</b><span>班组静默 · 等待新工单进入</span></div>';return;}
+  el.innerHTML=list.map(t=>{
+    const p=parsePayload(t.payload);
+    const text=p.conclusion||p.reason||(typeof p.evidence==='string'?p.evidence:null)||stripPrefix(t.speech)||p.instructions||null;
+    const vc=p.verdict?'<span class="vchip '+(VCL[p.verdict]||'v-ic')+'">'+esc(VCN[p.verdict]||p.verdict)+'</span>':'';
+    const st=t.status||'—';
+    return '<div class="trow">'
+      +'<span class="tt num">'+fmtHMS(t.granted_at||t.ended_at)+'</span>'
+      +'<span class="tk num">'+esc(t.ticket_id||'—')+'</span>'
+      +'<span class="ta">'+esc(NAMES[t.assignee]||t.assignee||'—')+'<i>'+esc(ROLE_TAG[t.role]||t.role||'')+'</i></span>'
+      +'<span class="badge '+(STC[st]||'')+'">'+esc(STN[st]||st)+'</span>'
+      +'<span class="tsum">'+vc+(text?esc(trunc(text,52)):'<span class="dim">—</span>')+'</span>'
+      +'</div>';
+  }).join('');
+}
+
+/* ===== 轮询 ===== */
+function setNet(on){$('net').classList.toggle('show',on);}
+async function jget(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json();}
+async function poll(){
+  const [ra,rt]=await Promise.allSettled([jget('/api/agents'),jget('/api/turns?limit=50')]);
+  let ok=false;
+  if(ra.status==='fulfilled'&&ra.value){AGENTS=Array.isArray(ra.value.items)?ra.value.items:[];ok=true;}
+  if(rt.status==='fulfilled'&&rt.value){TURNS=Array.isArray(rt.value.items)?rt.value.items:[];ok=true;}
+  setNet(!ok);
+  if(!ok&&!AGENTS&&!TURNS.length){$('cards').innerHTML=emptyHTML();$('flows').innerHTML='';$('tnote').textContent='离线 · 等待重连';return;}
+  if(AGENTS)renderCards();
+  renderFlows();
+}
+poll();
+setInterval(poll,5000);
+</script>
+</body>
+</html>

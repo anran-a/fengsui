@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>成效复盘 · 数据说话</title>
+<style>
+/* SOC 大屏 v1.5 共享设计令牌 —— 各页面 <style> 顶部原样内联 */
+:root{
+  --bg:#04070d; --bg2:#070d18;
+  --panel:rgba(10,18,32,.72); --panel2:rgba(13,24,42,.85);
+  --line:rgba(0,229,255,.16); --line2:rgba(0,229,255,.32);
+  --cyan:#00E5FF; --purple:#B388FF; --green:#00E676; --red:#FF3D71;
+  --orange:#FFA726; --blue:#4D9FFF; --pink:#FF6EC7;
+  --fg:#d6e6f5; --fg-dim:#7d93a8; --fg-faint:#44586c;
+  --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:radial-gradient(1200px 700px at 70% -10%,#0a1626 0%,var(--bg) 55%)}
+body{font:14px/1.5 system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:var(--fg)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.glow{text-shadow:0 0 14px rgba(0,229,255,.55)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;align-items:center;gap:14px;padding:14px 22px 10px}
+header.top h1{font-size:22px;letter-spacing:2px;color:var(--cyan)}
+header.top h1 i{font-style:normal;color:var(--purple)}
+header.top .sub{font-size:11px;color:var(--fg-dim)}
+header.top .clock{margin-left:auto;text-align:right}
+header.top .clock b{font-family:var(--mono);font-size:24px;color:var(--cyan);text-shadow:0 0 16px rgba(0,229,255,.5)}
+header.top .clock span{display:block;font-size:11px;color:var(--fg-dim)}
+nav.links{display:flex;gap:8px}
+nav.links a{font-size:11px;color:var(--fg-dim);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+nav.links a:hover{color:var(--cyan);border-color:var(--line2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.on{background:var(--green);box-shadow:0 0 10px rgba(0,230,118,.8)}
+.dot.off{background:var(--red);box-shadow:0 0 10px rgba(255,61,113,.7)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(0,229,255,.25);border-radius:6px}
+
+/* ===== 页面级 ===== */
+body{display:grid;grid-template-rows:auto 116px minmax(0,1fr) 436px;gap:10px;padding:0 20px 12px;height:100vh}
+.net{display:none;align-items:center;gap:7px;font-size:12px;color:var(--red);border:1px solid rgba(255,61,113,.45);border-radius:999px;padding:3px 12px;background:rgba(255,61,113,.07)}
+.net.show{display:flex}
+.src{font-size:11px;color:var(--purple);border:1px solid rgba(179,136,255,.4);border-radius:999px;padding:2px 10px;background:rgba(179,136,255,.07)}
+.ptitle{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--cyan);letter-spacing:1px}
+.ptitle::before{content:'▍';text-shadow:0 0 8px rgba(0,229,255,.6)}
+.pnote{margin-left:auto;font-size:11px;color:var(--fg-faint);font-family:var(--mono);letter-spacing:0}
+
+/* KPI 行 */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;min-height:0}
+.kpi{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,#00E5FF);opacity:.9}
+.kpi .lab{font-size:13px;color:var(--fg-dim);display:flex;align-items:center;gap:8px}
+.kpi .lab::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--kc,#00E5FF);box-shadow:0 0 8px var(--kc,#00E5FF)}
+.kpi .val{margin-top:10px;font-family:var(--mono);font-size:43px;line-height:1;font-weight:600;color:var(--kc,#00E5FF);text-shadow:0 0 20px rgba(255,255,255,.12);white-space:nowrap}
+.kpi .val small{font-size:15px;font-weight:400;color:var(--fg-dim);margin-left:5px;letter-spacing:1px}
+.kpi .cap{position:absolute;right:10px;bottom:6px;font-size:9px;color:#5d7286;font-family:var(--mono);max-width:82%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 中区 */
+.mid{display:grid;grid-template-columns:minmax(0,1fr) 540px;gap:12px;min-height:0}
+.chartp{display:flex;flex-direction:column;min-height:0;padding:12px 18px 8px}
+.chartp .ptitle{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.legend{display:flex;gap:16px;margin-left:auto;font-size:12px;color:var(--fg-dim);letter-spacing:0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.carea{flex:1;min-height:0;position:relative;margin:10px 0 2px 36px}
+.yl{position:absolute;left:0;right:0;border-top:1px dashed rgba(125,147,168,.14);font-family:var(--mono);font-size:11px;color:var(--fg-faint)}
+.yl em{position:absolute;left:-36px;top:-8px;font-style:normal;width:30px;text-align:right}
+.days{position:absolute;inset:0;display:flex;align-items:stretch;gap:8px}
+.day{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end}
+.day:hover{background:rgba(0,229,255,.05)}
+.bars{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.bar{width:17%;max-width:20px;border-radius:3px 3px 0 0;min-height:0;opacity:.92;transition:opacity .2s}
+.day:hover .bar{opacity:1}
+.bar.c1{background:linear-gradient(180deg,#5cf2ff,#0090b8 80%);box-shadow:0 0 8px rgba(0,229,255,.35)}
+.bar.c2{background:linear-gradient(180deg,#d3b8ff,#7a4de0 80%);box-shadow:0 0 8px rgba(179,136,255,.3)}
+.bar.c3{background:linear-gradient(180deg,#ffc46b,#e07800 80%);box-shadow:0 0 8px rgba(255,167,38,.3)}
+.dlab{height:20px;font-family:var(--mono);font-size:11px;color:var(--fg-faint);text-align:center;line-height:20px}
+.tip{position:fixed;z-index:9;display:none;pointer-events:none;background:rgba(7,14,26,.95);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--fg);box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
+.tip b{color:var(--cyan);font-family:var(--mono)}
+.tip .r{display:flex;gap:8px;align-items:center;margin-top:3px}
+.tip .r i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.tip .r em{font-style:normal;color:var(--fg-dim)}
+.tip .r b{color:#fff;font-family:var(--mono);margin-left:auto;padding-left:14px}
+
+/* 右列：环形 + severity */
+.rightcol{display:grid;grid-template-rows:1.2fr 1fr;gap:12px;min-height:0}
+.rp{display:flex;flex-direction:column;min-height:0;padding:12px 16px 10px}
+.rp .ptitle{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.donutwrap{flex:1;min-height:0;display:flex;align-items:center;gap:18px}
+.donutbox{position:relative;flex:none;height:100%;display:flex;align-items:center}
+.donutbox svg{display:block}
+.dcenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dcenter b{font-family:var(--mono);font-size:30px;color:#fff;line-height:1}
+.dcenter span{font-size:11px;color:var(--fg-dim);margin-top:3px;letter-spacing:2px}
+.dlegend{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.dl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg)}
+.dl i{width:10px;height:10px;border-radius:3px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.dl em{font-style:normal;color:var(--fg-dim)}
+.dl b{margin-left:auto;font-family:var(--mono);font-size:16px;color:#fff}
+.dl span{width:52px;text-align:right;font-family:var(--mono);font-size:12px;color:var(--fg-faint)}
+.sevwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:4px}
+.sevrow{display:flex;align-items:center;gap:10px}
+.sevrow .sl2{width:56px;font-size:13px;color:var(--fg)}
+.track{flex:1;height:15px;border-radius:8px;background:rgba(255,255,255,.05);overflow:hidden}
+.fill{height:100%;border-radius:8px;background:var(--c);box-shadow:0 0 10px var(--c);min-width:0}
+.sevrow b{width:46px;text-align:right;font-family:var(--mono);font-size:17px;color:#fff}
+.sevrow span{width:44px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--fg-faint)}
+
+/* 底部流水表 */
+.recentp{display:flex;flex-direction:column;min-height:0;padding:10px 18px 6px}
+.recentp .ptitle{padding-bottom:7px;border-bottom:1px solid var(--line)}
+.tblwrap{flex:1;min-height:0;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{font-size:11px;font-weight:400;color:var(--fg-faint);letter-spacing:2px;text-align:left;padding:6px 8px 5px;border-bottom:1px solid var(--line)}
+tbody td{font-size:13px;padding:1.5px 8px;border-bottom:1px dashed rgba(0,229,255,.07);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tbody tr:hover td{background:rgba(0,229,255,.05)}
+col.c-t{width:96px}col.c-id{width:224px}col.c-title{}col.c-v{width:112px}col.c-s{width:76px}col.c-st{width:104px}
+td.tt2{font-family:var(--mono);font-size:12px;color:var(--fg-dim)}
+td.tid{font-family:var(--mono);font-size:12px;color:var(--blue)}
+td.ttl{color:var(--fg)}
+.badge{display:inline-block;font-size:11px;border-radius:4px;padding:0 8px;line-height:20px;border:1px solid rgba(125,147,168,.35);color:var(--fg-dim)}
+.v-tp{color:var(--red);border-color:rgba(255,61,113,.6);background:rgba(255,61,113,.1)}
+.v-fp{color:var(--green);border-color:rgba(0,230,118,.55);background:rgba(0,230,118,.08)}
+.v-ch{color:var(--orange);border-color:rgba(255,167,38,.6);background:rgba(255,167,38,.08)}
+.v-ic{color:#8fa6ba;border-color:rgba(143,166,186,.45);background:rgba(143,166,186,.08)}
+.v-na{color:var(--fg-faint);border-color:rgba(68,88,108,.5)}
+.s-high{color:var(--red);border-color:rgba(255,61,113,.6)}
+.s-medium{color:var(--orange);border-color:rgba(255,167,38,.6)}
+.s-low{color:var(--blue);border-color:rgba(77,159,255,.55)}
+.st-closed{color:var(--cyan);border-color:rgba(0,229,255,.5);background:rgba(0,229,255,.07)}
+.st-advised{color:var(--orange);border-color:rgba(255,167,38,.55);background:rgba(255,167,38,.07)}
+.st-rejected{color:var(--pink);border-color:rgba(255,110,199,.45);background:rgba(255,110,199,.06)}
+
+/* 空态/离线 */
+.dead{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(1200px 700px at 70% -10%,#0a1626 0%,var(--bg) 55%)}
+.dead.show{display:flex}
+.dead .ring{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(0,229,255,.4);animation:spin 7s linear infinite}
+.dead b{font-size:24px;letter-spacing:8px;color:var(--cyan);font-weight:600}
+.dead span{font-size:13px;color:var(--fg-faint)}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>成效复盘 <i>数据说话</i></h1>
+  <div class="sub">全量工单闭环成效 · 闭环率 / 响应 / 处置 / 误报识别 · 60s 自动刷新</div>
+  <div class="net" id="net"><span class="dot off"></span>链路离线 · 自动重试中</div>
+  <span class="src" id="src">实时数据</span>
+  <nav class="links">
+    <a href="/board">态势大屏</a><a href="/cmdb">资产中心</a><a href="/tickets">工单台</a>
+  </nav>
+  <div class="clock"><b id="clk">--:--:--</b><span id="clkd">----载入中</span></div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="mid">
+  <section class="panel chartp">
+    <div class="ptitle">近 14 天 · 建单 / 闭环 / 执行
+      <span class="legend">
+        <span><i style="--c:#00E5FF"></i>建单</span>
+        <span><i style="--c:#B388FF"></i>闭环</span>
+        <span><i style="--c:#FFA726"></i>执行</span>
+      </span>
+    </div>
+    <div class="carea" id="carea"></div>
+  </section>
+  <section class="rightcol">
+    <section class="panel rp">
+      <div class="ptitle">研判结论构成<span class="pnote" id="dnote"></span></div>
+      <div class="donutwrap">
+        <div class="donutbox" id="donut"></div>
+        <div class="dlegend" id="dlegend"></div>
+      </div>
+    </section>
+    <section class="panel rp">
+      <div class="ptitle">severity 分布<span class="pnote">低/中/高 已归一化</span></div>
+      <div class="sevwrap" id="sev"></div>
+    </section>
+  </section>
+</section>
+
+<section class="panel recentp">
+  <div class="ptitle">最近 18 张单 · 结果流水<span class="pnote" id="rnote"></span></div>
+  <div class="tblwrap">
+    <table>
+      <colgroup><col class="c-t"><col class="c-id"><col class="c-title"><col class="c-v"><col class="c-s"><col class="c-st"></colgroup>
+      <thead><tr><th>时间</th><th>工单号</th><th>标题</th><th>研判结论</th><th>级别</th><th>状态</th></tr></thead>
+      <tbody id="rrows"></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="tip" id="tip"></div>
+<div class="dead" id="dead"><div class="ring"></div><b>数据链路离线</b><span>60 秒后自动重试 · 请检查后端服务</span></div>
+
+<script>
+'use strict';
+const API = location.port==='8092' ? './_sample_review.json' : '/api/review';
+const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const num=v=>(v==null||isNaN(v))?'—':v;
+const pct=(a,b)=>{b=Number(b);if(!b)return null;return (Number(a)/b*100);};
+const fmtPct=(v,suf)=>v==null?'—':(v.toFixed(1)+'%'+(suf?' '+suf:''));
+
+/* 时钟 */
+function tick(){
+  const d=new Date();
+  $('clk').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  $('clkd').textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+WEEK[d.getDay()];
+}
+setInterval(tick,1000);tick();
+
+/* ===== KPI ===== */
+const KC=['#00E5FF','#00E676','#FFA726','#4D9FFF','#FF6EC7'];
+function kpiHTML(lab,val,unit,cap,i){
+  return '<div class="kpi" style="--kc:'+KC[i]+'">'
+    +'<div class="lab">'+esc(lab)+'</div>'
+    +'<div class="val">'+val+'<small>'+unit+'</small></div>'
+    +'<div class="cap">'+esc(cap)+'</div></div>';
+}
+function renderKPIs(d){
+  const bs=d.by_status||{};
+  const total=Object.values(bs).reduce((a,b)=>a+(Number(b)||0),0);
+  const cs=d.close_split||{};
+  const auto=Number(cs.auto_closed)||0, human=Number(cs.human_closed)||0;
+  const closeP=pct(auto,auto+human);
+  const ex=d.exec||{};
+  const okE=Number(ex.success)||0, badE=Number(ex.failed)||0;
+  const execP=pct(okE,okE+badE);
+  const vd=d.verdicts||{};
+  const vsum=Object.values(vd).reduce((a,b)=>a+(Number(b)||0),0);
+  const fb=d.fb||{};const fbN=Number(fb.labeled)||0;
+  const fpP=fbN>0?pct(Number(fb.fp)||0,fbN):pct(Number(vd.false_positive)||0,vsum);
+  const mtta=d.mtta_min==null?null:Number(d.mtta_min);
+  const cards=[
+    kpiHTML('自动闭环率',closeP==null?'—':closeP.toFixed(1),'%','口径=auto/(auto+human)='+auto+'/'+(auto+human)+' · 统计范围=全部 '+total+' 张',0),
+    kpiHTML('AI 平均响应 MTTA',mtta==null?'—':mtta.toFixed(1),'分钟','MTTA=建单→AI 研判完成 · 样本 n='+num(d.mtta_n),1),
+    kpiHTML('执行闭环 MTTR',d.mttr_min==null?'—':Number(d.mttr_min).toFixed(1),'分钟','MTTR=建单→执行闭环 · 样本 n='+num(d.mttr_n),2),
+    kpiHTML('执行成功率',execP==null?'—':execP.toFixed(1),'%','口径=success/(success+failed)='+okE+'/'+(okE+badE),3),
+    kpiHTML('误报识别率',fpP==null?'—':fpP.toFixed(1),'%',fbN>0?('口径=人工标签 fp/(fp+not_fp)='+(fb.fp||0)+'/'+fbN+' · 标注覆盖 '+fbN+' 张'):('口径=false_positive/全部结论='+(Number(vd.false_positive)||0)+'/'+vsum),4)
+  ];
+  $('kpis').innerHTML=cards.join('');
+}
+
+/* ===== 14 天柱状图 ===== */
+function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const m=n<=2?2:n<=4?4:n<=5?5:n<=10?10:10;return m*p;}
+function renderChart(d){
+  const days=Array.isArray(d.days)?d.days.slice(-14):[];
+  const el=$('carea');
+  if(!days.length){el.innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--fg-faint);font-size:13px">暂无 14 天数据</div>';return;}
+  const max=niceMax(Math.max(1,...days.map(x=>Math.max(x.created||0,x.closed||0,x.executed||0))));
+  let html='';
+  for(let i=4;i>=0;i--){
+    const v=max*i/4;
+    html+='<div class="yl" style="top:'+(100-i*25)+'%"><em>'+(Math.round(v*10)/10)+'</em></div>';
+  }
+  html+='<div class="days">'+days.map(x=>{
+    const c=x.created||0,cl=x.closed||0,e=x.executed||0;
+    const h=v=>((v/max)*100)+'%';
+    return '<div class="day" data-d="'+esc(x.d||'')+'" data-c="'+c+'" data-cl="'+cl+'" data-e="'+e+'">'
+      +'<div class="bars">'
+      +'<div class="bar c1" style="height:'+(c?h(c):'0')+'"></div>'
+      +'<div class="bar c2" style="height:'+(cl?h(cl):'0')+'"></div>'
+      +'<div class="bar c3" style="height:'+(e?h(e):'0')+'"></div>'
+      +'</div><div class="dlab">'+esc(x.d||'')+'</div></div>';
+  }).join('')+'</div>';
+  el.innerHTML=html;
+  el.querySelectorAll('.day').forEach(n=>{
+    n.addEventListener('mousemove',ev=>{
+      const t=$('tip');
+      t.innerHTML='<b>'+esc(n.dataset.d)+'</b>'
+        +'<div class="r"><i style="--c:#00E5FF"></i><em>建单</em><b>'+esc(n.dataset.c)+'</b></div>'
+        +'<div class="r"><i style="--c:#B388FF"></i><em>闭环</em><b>'+esc(n.dataset.cl)+'</b></div>'
+        +'<div class="r"><i style="--c:#FFA726"></i><em>执行</em><b>'+esc(n.dataset.e)+'</b></div>';
+      t.style.display='block';
+      const w=t.offsetWidth,h=t.offsetHeight;
+      let x=ev.clientX+14,y=ev.clientY-h-10;
+      if(x+w>window.innerWidth-10)x=ev.clientX-w-14;
+      if(y<8)y=ev.clientY+16;
+      t.style.left=x+'px';t.style.top=y+'px';
+    });
+    n.addEventListener('mouseleave',()=>{$('tip').style.display='none';});
+  });
+}
+
+/* ===== 结论环形 + severity ===== */
+const VDEF=[['false_positive','误报','#00E676'],['true_positive','真实威胁','#FF3D71'],['challenge','存疑复核','#FFA726'],['inconclusive','证据不足','#5a7186']];
+function renderDonut(d){
+  const vd=d.verdicts||{};
+  const total=VDEF.reduce((a,[k])=>a+(Number(vd[k])||0),0);
+  $('dnote').textContent='共 '+total+' 条结论';
+  if(!total){
+    $('donut').innerHTML='<div style="color:var(--fg-faint);font-size:13px">暂无结论数据</div>';$('dlegend').innerHTML='';return;
+  }
+  const R=70,C=2*Math.PI*R;
+  let off=0,segs='';
+  for(const [k,,color] of VDEF){
+    const v=Number(vd[k])||0;if(!v)continue;
+    const len=v/total*C;
+    segs+='<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="'+color+'" stroke-width="26" stroke-dasharray="'+(len-1.5)+' '+(C-len+1.5)+'" stroke-dashoffset="'+(-off)+'" opacity=".92"></circle>';
+    off+=len;
+  }
+  $('donut').innerHTML='<svg width="164" height="164" viewBox="0 0 200 200"><g transform="rotate(-90 100 100)">'+segs
+    +'<circle cx="100" cy="100" r="52" fill="none" stroke="rgba(0,229,255,.12)" stroke-width="1"></circle></g></svg>'
+    +'<div class="dcenter"><b>'+total+'</b><span>结论</span></div>';
+  $('dlegend').innerHTML=VDEF.map(([k,cn,c])=>{
+    const v=Number(vd[k])||0;
+    const p=total?Math.round(v/total*100):0;
+    return '<div class="dl"><i style="--c:'+c+'"></i><em>'+cn+'</em><b>'+v+'</b><span>'+p+'%</span></div>';
+  }).join('');
+}
+const SEVN={'low':'低','medium':'中','high':'高'};
+const SEVC={'low':'#4D9FFF','medium':'#FFA726','high':'#FF3D71'};
+function normSev(k){
+  const m={'低':'low','中':'medium','高':'high','low':'low','medium':'medium','high':'high'};
+  return m[String(k)]||null;
+}
+function renderSev(d){
+  const raw=d.severity||{};
+  const m={low:0,medium:0,high:0};let other=0;
+  for(const [k,v] of Object.entries(raw)){
+    const nk=normSev(k);
+    if(nk)m[nk]+=Number(v)||0;else other+=Number(v)||0;
+  }
+  const total=m.low+m.medium+m.high+other;
+  const rows=['high','medium','low'].map(k=>{
+    const v=m[k],p=total?Math.max(2,v/total*100):0;
+    return '<div class="sevrow"><span class="sl2">'+SEVN[k]+'</span>'
+      +'<div class="track"><div class="fill" style="--c:'+SEVC[k]+';width:'+(v?p:0)+'%"></div></div>'
+      +'<b>'+v+'</b><span>'+(total?Math.round(v/total*100):0)+'%</span></div>';
+  }).join('');
+  $('sev').innerHTML=rows
+    +'<div style="font-size:9px;color:#5d7286;font-family:var(--mono);text-align:right">口径=工单 severity 字段'+(other?' · 未识别档位 '+other+' 条':'')+'</div>';
+}
+
+/* ===== 流水表 ===== */
+const VCNT={true_positive:'真实威胁',false_positive:'误报',challenge:'存疑复核',inconclusive:'证据不足'};
+const STCN={closed:'已闭环',advised:'待人工处置',rejected:'已驳回'};
+const STCL={closed:'st-closed',advised:'st-advised',rejected:'st-rejected'};
+function renderRecent(d){
+  const list=Array.isArray(d.recent)?d.recent.slice(0,18):[];
+  const bs=d.by_status||{};
+  const total=Object.values(bs).reduce((a,b)=>a+(Number(b)||0),0);
+  $('rnote').textContent='统计范围=全部 '+total+' 张 · 展示最近 '+list.length+' 张';
+  if(!list.length){$('rrows').innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--fg-faint);padding:30px 0">暂无工单流水</td></tr>';return;}
+  $('rrows').innerHTML=list.map(t=>{
+    const dt=t.ts?(()=>{const x=new Date(t.ts*1000);return pad(x.getMonth()+1)+'-'+pad(x.getDate())+' '+pad(x.getHours())+':'+pad(x.getMinutes());})():'—';
+    const v=t.verdict?'<span class="badge '+(t.verdict==='true_positive'?'v-tp':t.verdict==='false_positive'?'v-fp':t.verdict==='challenge'?'v-ch':'v-ic')+'">'+esc(VCNT[t.verdict]||t.verdict)+'</span>':'<span class="badge v-na">—</span>';
+    const sv=t.severity?'<span class="badge '+(SEVN[t.severity]?'s-'+normSev(t.severity):'')+'">'+esc(SEVN[t.severity]||t.severity)+'</span>':'<span class="badge v-na">—</span>';
+    const st=t.status?'<span class="badge '+(STCL[t.status]||'v-na')+'">'+esc(STCN[t.status]||t.status)+'</span>':'<span class="badge v-na">—</span>';
+    return '<tr><td class="tt2">'+dt+'</td><td class="tid">'+esc(t.id||'—')+'</td><td class="ttl">'+esc(t.title||'（无标题）')+'</td><td>'+v+'</td><td>'+sv+'</td><td>'+st+'</td></tr>';
+  }).join('');
+}
+
+/* ===== 拉取与轮询 ===== */
+function setNet(on){$('net').classList.toggle('show',on);}
+let HAS=false;
+function render(d){
+  renderKPIs(d);renderChart(d);renderDonut(d);renderSev(d);renderRecent(d);HAS=true;
+}
+async function poll(){
+  try{
+    const r=await fetch(API,{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    setNet(false);$('dead').classList.remove('show');
+    render(j);
+  }catch(e){
+    setNet(true);
+    if(!HAS)$('dead').classList.add('show');
+  }
+}
+if(location.port==='8092')$('src').textContent='样例数据 · 演示';
+poll();
+setInterval(poll,60000);
+</script>
+</body>
+</html>
