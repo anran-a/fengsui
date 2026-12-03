@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+:root{--bg:#04070d;--line:rgba(0,229,255,.16);--cy:#00E5FF;--pu:#B39DFF;--gn:#00E676;--rd:#FF3D71;--or:#FFA726;
+--fg:#d6e6f5;--dim:#7d93a8;--faint:#44586c;--mono:'JetBrains Mono',Consolas,monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:radial-gradient(1400px 600px at 50% -6%,#0a1626,#04070d);color:var(--fg);
+font:13px/1.6 system-ui,'PingFang SC','Microsoft YaHei',sans-serif;padding:22px 26px}
+h1{font-size:19px;letter-spacing:2px;color:#eef8ff;margin-bottom:4px}
+.sub{color:var(--dim);font-size:12px;margin-bottom:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.col{border:1px solid var(--line);border-radius:12px;background:rgba(10,18,32,.6);overflow:hidden;display:flex;flex-direction:column}
+.chead{padding:11px 15px;border-bottom:1px solid var(--line);background:rgba(0,229,255,.05)}
+.chead b{font-size:14px;color:var(--cy);letter-spacing:1px}
+.chead.cur b{color:var(--dim)}
+.chead.a2 b{color:var(--pu)}
+.chead .tag{float:right;font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.cbody{padding:13px 15px;flex:1}
+.lbl{font-size:10px;color:var(--faint);letter-spacing:1px;margin:9px 0 5px}
+.ta{width:100%;min-height:56px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;
+color:var(--fg);font:11.5px/1.6 var(--mono);padding:8px 10px}
+.ta .hl{color:var(--cy)} .ta .kw{color:#FF8A65} .ta .st{color:#AED581}
+.btnrow{display:flex;gap:6px;margin-top:9px}
+.btn{font-size:11px;padding:4px 10px;border-radius:7px;border:1px solid var(--line);
+background:rgba(255,255,255,.03);color:var(--dim)}
+.btn.pri{background:var(--cy);color:#031018;border-color:var(--cy);font-weight:700}
+.btn.vio{background:rgba(124,77,255,.18);color:var(--pu);border-color:rgba(124,77,255,.55)}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.sel{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:7px;
+color:var(--fg);font-size:11px;padding:5px 8px}
+.sel.small{flex:0 0 74px}
+.x{color:var(--faint);font-size:13px}
+.add{font-size:11px;color:var(--cy);margin-top:4px}
+.merged{background:rgba(0,230,118,.06);border:1px solid rgba(0,230,118,.35);border-radius:9px;
+padding:9px 11px;font-size:12px;line-height:2}
+.merged b{color:var(--gn)}
+.pill{display:inline-block;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:7px;
+padding:2px 9px;color:#eef8ff;margin:0 2px}
+.adv{margin-top:10px;border-top:1px dashed var(--faint);padding-top:8px;font-size:11px;color:var(--dim)}
+.adv code{font:10.5px var(--mono);color:#9fb2c8;word-break:break-all}
+.note{margin-top:12px;font-size:11px;line-height:1.9;border-top:1px solid var(--line);padding:11px 15px}
+.g{color:var(--gn)} .r{color:var(--rd)} .o{color:var(--or)}
+.warn{margin-top:8px;font-size:11px;color:var(--or)}
+</style></head><body>
+<h1>规则中心 · 查询构建器方案对比（A 方案设计稿）</h1>
+<div class="sub">同一需求演示：“WAF 访问日志里，同一源 IP 出现 ≥30 次 4xx/5xx，5 分钟窗口，10 分钟冷静期”</div>
+<div class="cols">
+
+<div class="col">
+  <div class="chead cur"><b>现状</b><span class="tag">自由文本</span></div>
+  <div class="cbody">
+    <div class="lbl">GRAYLOG 查询语句（Lucene）</div>
+    <div class="ta"><span class="kw">log_type:</span>waf_access <span class="kw">AND</span> <span class="kw">http_status:</span>&gt;=400</div>
+    <div class="lbl">聚合维度</div><div class="sel">src_ip · 源地址</div>
+    <div class="lbl">触发阈值 / 窗口 / 冷静期</div>
+    <div class="row"><div class="sel small">30 次</div><div class="sel small">5 分钟</div><div class="sel small">600 秒</div></div>
+    <div class="warn">⚠ 需要会写 Lucene：得知道字段叫 log_type、值要引号、连字符会拆词</div>
+    <div class="warn">⚠ AI 助理可代写，但人看不懂生成结果，核对环节形同虚设</div>
+  </div>
+  <div class="note"><span class="r">痛点：</span>门槛在“写查询”，非工程角色（评委、值守新人）无法独立操作</div>
+</div>
+
+<div class="col">
+  <div class="chead"><b>方案 A1 · 辅助切换</b><span class="tag">文本为主 + 构建器为辅</span></div>
+  <div class="cbody">
+    <div class="lbl">GRAYLOG 查询语句 <span style="color:var(--cy)">[ ◐ 可视化构建 ]</span> ← 点切换</div>
+    <div class="ta"><span class="kw">log_type:</span>waf_access <span class="kw">AND</span> <span class="kw">http_status:</span>&gt;=400</div>
+    <div class="lbl">切换后出现条件行（编译结果写回上方文本框）</div>
+    <div class="row"><div class="sel">日志类型：WAF 访问日志</div></div>
+    <div class="row"><div class="sel">http_status</div><div class="sel small">≥</div><div class="sel">400</div><span class="x">✕</span></div>
+    <div class="row"><div class="sel">action</div><div class="sel small">是</div><div class="sel">block</div><span class="x">✕</span></div>
+    <div class="add">＋ 加条件（AND）</div>
+    <div class="btnrow"><span class="btn">应用到查询</span><span class="btn">从查询解析 ↓</span></div>
+    <div class="warn">解析不了的复杂查询（OR 嵌套/通配）→ 提示“保持文本模式”，不强制</div>
+  </div>
+  <div class="note">
+    <span class="g">优点：</span>双轨平滑，高级用户无损；实现量中等（一个解析器+条件行组件）<br>
+    <span class="r">缺点：</span>两套界面心智切换；复杂查询仍要回文本；对纯小白仍偏字段级<br>
+    <span class="o">适合：</span>工程角色日常微调 AI 生成结果
+  </div>
+</div>
+
+<div class="col">
+  <div class="chead a2"><b>方案 A2 · 纯向导 + 人话化</b><span class="tag">不出现 Lucene</span></div>
+  <div class="cbody">
+    <div class="lbl">第一步 · 监控哪种日志？</div>
+    <div class="row">
+      <div class="sel" style="border-color:rgba(0,229,255,.5);color:var(--cy)">◈ WAF 访问日志 ✓</div>
+      <div class="sel">WAF 攻击</div><div class="sel">防火墙</div>
+    </div>
+    <div class="lbl">第二步 · 满足什么条件？（字段自动跟随日志类型）</div>
+    <div class="row"><div class="sel">响应状态码</div><div class="sel small">≥</div><div class="sel">400</div><span class="x">✕</span></div>
+    <div class="add">＋ 再加一个条件</div>
+    <div class="lbl">第三步 · 怎么算触发？（一句话式）</div>
+    <div class="merged">当同一个 <span class="pill">源 IP ▾</span> 在 <span class="pill">5 分钟 ▾</span> 内出现
+      <span class="pill">≥ 30 次 ▾</span>，触发 <span class="pill">P3 ▾</span> 级告警；
+      触发后 <span class="pill">10 分钟 ▾</span> 内不重复。</div>
+    <div class="adv">高级：查看生成的查询语句（只读）<br><code>log_type:waf_access AND http_status:&gt;=400 · group_by src_ip</code></div>
+  </div>
+  <div class="note">
+    <span class="g">优点：</span>零门槛，评委/新人可独立建规则；演示观感最强；阈值窗口人话化<br>
+    <span class="r">缺点：</span>表达力封顶（复杂组合进“高级”文本框兜底）；实现量最大（字段字典联动）<br>
+    <span class="o">适合：</span>比赛演示主线，值守自助
+  </div>
+</div>
+
+</div>
+</body></html>

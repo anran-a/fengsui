@@ -1,0 +1,161 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+:root{--bg:#04070d;--line:rgba(0,229,255,.16);--line2:rgba(0,229,255,.32);--cy:#00E5FF;--pu:#B39DFF;
+--gn:#00E676;--rd:#FF3D71;--or:#FFA726;--fg:#d6e6f5;--dim:#7d93a8;--faint:#44586c;--mono:'JetBrains Mono',Consolas,monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:radial-gradient(1400px 600px at 50% -6%,#0a1626,#04070d);color:var(--fg);
+font:13px/1.6 system-ui,'PingFang SC','Microsoft YaHei',sans-serif;padding:20px 24px}
+h1{font-size:19px;letter-spacing:2px;color:#eef8ff}
+.sub{color:var(--dim);font-size:12px;margin:4px 0 16px}
+.frame{border:1px solid var(--line2);border-radius:12px;background:rgba(10,18,32,.6);overflow:hidden;margin-bottom:20px}
+.fhead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);
+background:linear-gradient(180deg,#0a1220,#060b13)}
+.fhead .logo{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.35);color:var(--cy);font-weight:800;font-size:12px}
+.fhead b{font-size:14px;color:#eef8ff;letter-spacing:1px}
+.fhead i{font-style:normal;font-size:10px;color:var(--dim);letter-spacing:1px}
+.fhead .cap{margin-left:auto;font-size:10px;color:var(--faint)}
+.tabs{display:flex;gap:8px;padding:10px 16px 0}
+.tab{padding:6px 16px;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;
+font-size:12px;color:var(--dim)}
+.tab.on{color:var(--cy);background:rgba(0,229,255,.08);border-color:var(--line2)}
+.tcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.tpane{padding:13px 15px;border-right:1px solid var(--line)}
+.tpane:last-child{border-right:none}
+.tlabel{font-size:10px;color:var(--cy);letter-spacing:1px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;color:var(--faint);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);letter-spacing:1px}
+td{font-size:11.5px;padding:6px 8px;border-bottom:1px solid rgba(27,40,54,.7);vertical-align:top}
+td.mono{font-family:var(--mono);font-size:11px;color:var(--cy)}
+.sw{display:inline-block;width:26px;height:14px;border-radius:999px;position:relative;vertical-align:middle}
+.sw.on{background:rgba(0,230,118,.3);border:1px solid var(--gn)}
+.sw.on::after{content:'';position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--gn)}
+.sw.off{background:rgba(125,147,168,.15);border:1px solid var(--faint)}
+.sw.off::after{content:'';position:absolute;left:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.desc{color:var(--dim);font-size:10.5px;display:block;margin-top:2px}
+.rx{font-family:var(--mono);font-size:11px;color:#AED581}
+.rxbox{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+font:11px/1.7 var(--mono);color:#9fb2c8;margin-top:6px}
+.hit{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;margin-right:4px}
+.hit.y{color:var(--gn);border:1px solid rgba(0,230,118,.4)}
+.hit.n{color:var(--rd);border:1px solid rgba(248,81,73,.4)}
+.fw{display:flex;gap:14px;padding:13px 15px}
+.fwl{flex:1.6}
+.fwr{flex:1;border-left:1px solid var(--line);padding-left:14px}
+.fresh{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:11px;
+border:1px solid rgba(0,230,118,.4);color:var(--gn)}
+.fresh::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gn)}
+.fresh.warn{border-color:rgba(255,167,38,.5);color:var(--or)}
+.fresh.warn::before{background:var(--or)}
+.btn{font-size:11px;padding:4px 11px;border-radius:7px;border:1px solid var(--line);
+background:rgba(255,255,255,.03);color:var(--dim);margin-right:5px}
+.btn.dg{color:var(--rd);border-color:rgba(248,81,73,.45)}
+.btn.pri{background:var(--cy);color:#031018;border-color:var(--cy);font-weight:700}
+.opbox{background:rgba(255,167,38,.05);border:1px solid rgba(255,167,38,.35);border-radius:9px;padding:9px 11px;margin-top:10px}
+.opbox b{font-size:12px;color:var(--or)}
+.inp{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;color:var(--fg);
+font-size:11px;padding:4px 8px;width:100%;margin:3px 0}
+.qbtn{font-size:11px;padding:5px 14px;border-radius:7px;background:var(--or);color:#1a0e00;border:none;font-weight:700;margin-top:6px}
+.qnote{font-size:10px;color:var(--or);margin-top:5px}
+.sync{margin-top:10px;font-size:11px;color:var(--dim);border-top:1px dashed var(--faint);padding-top:8px;line-height:1.9}
+.sync code{font-family:var(--mono);color:#9fb2c8;font-size:10px}
+.foot{padding:9px 16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--faint)}
+.foot b{color:var(--dim)}
+.legend{display:flex;gap:22px;font-size:11px;color:var(--dim);margin:2px 0 14px}
+.legend b{color:var(--cy)}
+</style></head><body>
+<h1>处置策略中心 + 防火墙名单 · Web 管理设计稿</h1>
+<div class="sub">v2.0 批次 A · 与规则中心同款设计语言 · 所有写操作走 token 鉴权 + yaml 备份 + change_events 审计</div>
+<div class="legend"><span><b>①</b> 双端校验不变：bridge 拦提案 / poller 拦执行，事实源统一 rules.yaml 下发</span>
+<span><b>②</b> 镜像只读：封禁账本事实源仍在 .152，页面是同步镜像</span>
+<span><b>③</b> 高危动作二次确认 + 全量审计</span></div>
+
+<!-- ================= 页面 1：/policy ================= -->
+<div class="frame">
+  <div class="fhead"><span class="logo">⬡</span><b>处置策略中心</b><i>AI 权力边界 · 白名单管理</i>
+    <span class="cap">GET /policy · POST /api/policy/save · 热加载 15s</span></div>
+  <div class="tabs"><span class="tab on">动作白名单</span><span class="tab">误报模式</span><span class="tab">封禁豁免</span></div>
+  <div class="tcols">
+    <div class="tpane">
+      <div class="tlabel">TAB A · 动作白名单（ACTION_REGISTRY → rules.yaml actions:）</div>
+      <table><tr><th>动作</th><th>参数</th><th>状态</th></tr>
+        <tr><td>封禁 IP<div class="desc">waf_block_ip</div></td><td>ttl</td>
+          <td><span class="sw on"></span> 启用</td></tr>
+        <tr><td>封禁网段<div class="desc">waf_block_subnet</div></td><td>ttl</td>
+          <td><span class="sw on"></span> 启用</td></tr>
+        <tr><td>解封<div class="desc">waf_unblock_ip</div></td><td>—</td>
+          <td><span class="sw on"></span> 启用</td></tr>
+        <tr><td>加入观察名单<div class="desc">waf_observe</div></td><td>ttl</td>
+          <td><span class="sw on"></span> 启用</td></tr>
+        <tr><td style="color:var(--faint)">限速<div class="desc">waf_rate_limit · 预留</div></td><td>rps,ttl</td>
+          <td><span class="sw off"></span> 预留</td></tr>
+      </table>
+      <div class="desc" style="margin-top:8px">开关翻转即改 yaml → 备份 → emit-bridge → 审计；<br>poller 每轮拉取，15s 内执行端同步</div>
+    </div>
+    <div class="tpane">
+      <div class="tlabel">TAB B · 误报模式（meta.fp_patterns）</div>
+      <table><tr><th>正则</th><th></th></tr>
+        <tr><td class="rx">^tk-drill-.*</td><td class="desc">演练自动单<div style="text-align:right"><span class="btn dg" style="padding:1px 8px">✕</span></div></td></tr>
+        <tr><td class="rx">systemd.*Reloading\.</td><td class="desc">正常重载噪声<div style="text-align:right"><span class="btn dg" style="padding:1px 8px">✕</span></div></td></tr>
+      </table>
+      <div style="margin-top:8px"><span class="btn">＋ 添加模式</span><span class="btn vio" style="color:var(--pu);border-color:rgba(124,77,255,.55)">从工单生成 ↖</span></div>
+      <div class="lbl" style="margin-top:10px">命中试配（保存前先试）</div>
+      <div class="rxbox">输入工单标题 + 消息样本…<br>
+        <span class="hit y">✓ 命中 ^tk-drill-.*</span> <span class="hit n">✗ systemd.*Reloading\.</span></div>
+      <div class="desc" style="margin-top:6px">≤120 字符 · 保存前 re.compile 校验，坏正则 400 拒绝</div>
+    </div>
+    <div class="tpane">
+      <div class="tlabel">TAB C · 封禁豁免（meta.exempt_targets 新增）</div>
+      <table><tr><th>目标</th><th>理由</th></tr>
+        <tr><td class="mono">192.168.3.0/24</td><td class="desc">内网网段，误封即断运维通道</td></tr>
+        <tr><td class="mono">140.82.121.0/24</td><td class="desc">GitHub 出口（CI 拉取误报）</td></tr>
+        <tr><td class="mono">192.168.3.152</td><td class="desc">SOC 执行机自身</td></tr>
+      </table>
+      <div class="rxbox" style="margin-top:8px"><span style="color:var(--faint)">IP/CIDR…</span> 掩码 ≥/16 · 复用 check_target 校验<br>
+        <span style="color:var(--faint)">理由…</span></div>
+      <div class="desc" style="margin-top:6px">bridge 拒绝提案 + poller 执行前二次校验——<br>双端两道闸，删除需二次确认</div>
+    </div>
+  </div>
+  <div class="foot"><b>审计：</b>三个 tab 的每次保存写 change_events(kind=policy, by, diff) · 页面顶部常驻“当前生效版本 &lt;时间戳&gt;”</div>
+</div>
+
+<!-- ================= 页面 2：/firewall ================= -->
+<div class="frame">
+  <div class="fhead"><span class="logo">⬡</span><b>防火墙名单</b><i>山石 fw-02 黑名单 · 观察名单</i>
+    <span style="margin-left:auto" class="fresh">数据截至 2 分钟前 · poller 同步正常</span>
+    <span class="cap" style="margin-left:14px">GET /firewall · POST /api/firewall/ops · GET /api/firewall/sync</span></div>
+  <div class="fw">
+    <div class="fwl">
+      <table><tr><th>目标</th><th>类型</th><th>fw 规则 ID</th><th>过期</th><th>来源</th><th>操作</th></tr>
+        <tr><td class="mono">203.0.113.77</td><td>封禁</td><td class="mono">4003</td><td>12-03 18:22</td>
+          <td><div>tk-20261202-122501<div class="desc">AI 快车道 · SQLi 攻击源</div></div></td>
+          <td><span class="btn dg">解封</span></td></tr>
+        <tr><td class="mono">198.51.100.0/24</td><td>封禁</td><td class="mono">4001</td><td>12-04 09:00</td>
+          <td><div>tk-20261201-181116<div class="desc">人工 · 扫描源网段</div></div></td>
+          <td><span class="btn dg">解封</span></td></tr>
+        <tr><td class="mono">45.155.204.11</td><td>观察</td><td class="mono">—</td><td>12-05 00:00</td>
+          <td><div>tk-20261202-214955<div class="desc">AI · 低置信度观察</div></div></td>
+          <td><span class="btn">转封禁</span></td></tr>
+      </table>
+      <div class="desc" style="margin-top:8px">观察名单 11 条（略）· 事实源 .152 ~/.local/state/soc/fw_blacklist.json，页面为只读镜像</div>
+    </div>
+    <div class="fwr">
+      <b style="font-size:12px;color:var(--or)">手动操作（走执行环队列）</b>
+      <div class="opbox">
+        <b>⛔ 手动封禁</b>
+        <div class="inp">目标 IP/CIDR：203.0.113.0/24</div>
+        <div class="inp">TTL：24h　理由：渗透测试复测</div>
+        <span class="qbtn">封禁（二次确认）</span>
+        <div class="qnote">⚠ 高危：弹出确认框 → 写 fw_ops 队列 → .152 执行 → 结果回写</div>
+      </div>
+      <div class="sync">
+        同步链路：poller 每轮 <code>POST /api/firewall/sync</code> 全量镜像；<br>
+        手动操作 <code>GET /api/firewall/ops</code> 领任务执行；<br>
+        全部动作 <code>change_events(kind=firewall)</code> 审计。<br>
+        数据新鲜度 &gt;15 分钟标黄 = poller 失联预警。
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b>状态机：</b>fw_ops pending → done/error（执行端回写）· 失败原因逐条可见 · 封禁/解封均带 TTL 自动过期，无永久条目</div>
+</div>
+</body></html>
